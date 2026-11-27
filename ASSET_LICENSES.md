@@ -33,6 +33,6 @@ Licenses checked on the primary source pages and [Poly Haven asset license](http
 | Project gallery | Chrome captures of the running app in `docs/images/` | Original project documentation. The captured scene uses the CC0 models and textures credited above. |
 | Arial / Helvetica / Georgia / Times / system fallbacks | Fonts already available on the viewer's operating system | No font binaries bundled or redistributed. Rendered through CSS system fonts. |
 
-React/ReactDOM, Three.js, R3F, Drei and runtime dependency code are distributed under their respective package licenses (mostly MIT). Runtime license text is collected in `public/THIRD_PARTY_NOTICES.txt` and therefore included in the static build. Development tools are not runtime media assets; their license files remain in their npm packages. The original application has not been assigned an unsolicited open-source license.
+React, React DOM, Three.js, React Three Fiber, Drei and other runtime dependencies are distributed under their respective package licenses. The static build includes the collected notices in `public/THIRD_PARTY_NOTICES.txt`. The original project source and artwork retain their existing copyright.
 
 Fictional data and personal-project labels are visible in the app and documentation. No paid client relationship or real live availability is represented.
