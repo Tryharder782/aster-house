@@ -1,0 +1,18 @@
+node_modules/
+.asset-cache/
+dist/
+test-results/
+playwright-report/
+*.log
+.env*
+!.env.example
+
+# Local design notes and generated QA captures. The README gallery lives in docs/images.
+/AGENTS.md
+/SPEC.md
+/HANDOFF.md
+/PROJECT_STATUS.md
+/VIDEO_SCRIPT.md
+/scripts/update-visual-handoff.mjs
+/artifacts/screenshots*/
+/artifacts/*-history.md

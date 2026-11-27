@@ -1,0 +1,205 @@
+{
+  "measuredAtUtc": "2026-11-22T10:28:18.573Z",
+  "browserVersion": "158.0.8127.36",
+  "os": "win32",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11700F @ 2.50GHz",
+  "systemMemoryBytes": 34203451392,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "quality": "Standard, DPR cap 1.6, shadows 2048, HDRI, instanced foliage",
+  "cache": "new isolated browser context, first navigation, no service worker",
+  "throttling": "none",
+  "productionServer": "Vite preview, http://127.0.0.1:5273, encoded and decoded HTTP sizes from browser timing",
+  "readyHotspotObservedMs": 6156,
+  "dayReflectionObservedMs": 9928,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "dpr": 1,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002216) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "vendor": "Google Inc. (NVIDIA)",
+  "domContentLoadedMs": 47.20000000298023,
+  "loadEventMs": 47.6000000089407,
+  "resourceTransferBytes": 4708306,
+  "resourceEncodedBytes": 4700806,
+  "resourceDecodedBytes": 6179696,
+  "resources": [
+    {
+      "name": "/assets/index-D-lfgZp-.js",
+      "transfer": 79242,
+      "encoded": 78942,
+      "decoded": 253658
+    },
+    {
+      "name": "/assets/index-Dp0A0d6W.css",
+      "transfer": 5451,
+      "encoded": 5151,
+      "decoded": 22637
+    },
+    {
+      "name": "/assets/Scene-DdRCrUdA.js",
+      "transfer": 308540,
+      "encoded": 308240,
+      "decoded": 1128409
+    },
+    {
+      "name": "/favicon.svg",
+      "transfer": 501,
+      "encoded": 201,
+      "decoded": 201
+    },
+    {
+      "name": "/assets/architecture/stone-color.webp",
+      "transfer": 2768,
+      "encoded": 2468,
+      "decoded": 2468
+    },
+    {
+      "name": "/assets/architecture/stone-normal.webp",
+      "transfer": 3922,
+      "encoded": 3622,
+      "decoded": 3622
+    },
+    {
+      "name": "/assets/architecture/stone-rough.webp",
+      "transfer": 2766,
+      "encoded": 2466,
+      "decoded": 2466
+    },
+    {
+      "name": "/assets/architecture/pavers-color.webp",
+      "transfer": 83988,
+      "encoded": 83688,
+      "decoded": 83688
+    },
+    {
+      "name": "/assets/architecture/grass-color.webp",
+      "transfer": 149802,
+      "encoded": 149502,
+      "decoded": 149502
+    },
+    {
+      "name": "/assets/architecture/grass-normal.webp",
+      "transfer": 166166,
+      "encoded": 165866,
+      "decoded": 165866
+    },
+    {
+      "name": "/assets/architecture/pavers-normal.webp",
+      "transfer": 28972,
+      "encoded": 28672,
+      "decoded": 28672
+    },
+    {
+      "name": "/assets/architecture/pavers-rough.webp",
+      "transfer": 2418,
+      "encoded": 2118,
+      "decoded": 2118
+    },
+    {
+      "name": "/assets/architecture/asphalt-color.webp",
+      "transfer": 19058,
+      "encoded": 18758,
+      "decoded": 18758
+    },
+    {
+      "name": "/assets/architecture/asphalt-normal.webp",
+      "transfer": 27820,
+      "encoded": 27520,
+      "decoded": 27520
+    },
+    {
+      "name": "/assets/architecture/asphalt-rough.webp",
+      "transfer": 508,
+      "encoded": 208,
+      "decoded": 208
+    },
+    {
+      "name": "/assets/architecture/daylight.hdr",
+      "transfer": 968900,
+      "encoded": 968600,
+      "decoded": 1435119
+    },
+    {
+      "name": "/assets/environment/daniel.glb",
+      "transfer": 320400,
+      "encoded": 320100,
+      "decoded": 320100
+    },
+    {
+      "name": "/assets/environment/leo.glb",
+      "transfer": 323212,
+      "encoded": 322912,
+      "decoded": 322912
+    },
+    {
+      "name": "/assets/environment/sage.glb",
+      "transfer": 194008,
+      "encoded": 193708,
+      "decoded": 193708
+    },
+    {
+      "name": "/assets/environment/tree.glb",
+      "transfer": 1182960,
+      "encoded": 1182660,
+      "decoded": 1182660
+    },
+    {
+      "name": "/assets/architecture/shrub-full/shrub.gltf",
+      "transfer": 8386,
+      "encoded": 8086,
+      "decoded": 8086
+    },
+    {
+      "name": "/assets/architecture/shrub-full/shrub_02.bin",
+      "transfer": 758992,
+      "encoded": 758692,
+      "decoded": 758692
+    },
+    {
+      "name": "/assets/architecture/shrub-full/textures/shrub_02_diff_1k.webp",
+      "transfer": 23550,
+      "encoded": 23250,
+      "decoded": 23250
+    },
+    {
+      "name": "/assets/architecture/shrub-full/textures/shrub_02_arm_1k.webp",
+      "transfer": 13160,
+      "encoded": 12860,
+      "decoded": 12860
+    },
+    {
+      "name": "/assets/architecture/shrub-full/textures/shrub_02_nor_gl_1k.webp",
+      "transfer": 32816,
+      "encoded": 32516,
+      "decoded": 32516
+    }
+  ],
+  "jsHeapUsedBytes": 100543689,
+  "jsHeapAllocatedBytes": 167126653,
+  "interaction": {
+    "medianMs": 4.199999999998909,
+    "p95Ms": 4.299999999999272,
+    "longFramesOver50Ms": 0,
+    "sampleCount": 840,
+    "periodMs": 3503.1999999910586
+  },
+  "eveningSwitchObservedMs": 5103,
+  "eveningReflectionObservedMs": 10297,
+  "eveningInteraction": {
+    "medianMs": 4.200000000000728,
+    "p95Ms": 4.299999999999272,
+    "longFramesOver50Ms": 0,
+    "sampleCount": 834,
+    "periodMs": 3503.8999999910593
+  },
+  "decodedBuildBytes": 6347879,
+  "gzipBuildBytes": 4353851,
+  "errors": [],
+  "requestFailures": [],
+  "limits": [
+    "rAF scheduling is not GPU render FPS",
+    "Heap is advisory Chromium performance.memory, not decoded GPU memory",
+    "One desktop run; no physical mobile or thermal soak test"
+  ]
+}

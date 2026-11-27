@@ -1,0 +1,277 @@
+{
+  "generatedAt": "2026-11-10T10:54:27.529Z",
+  "meshoptimizer": "1.1.1",
+  "assets": [
+    {
+      "id": "tree",
+      "sourcePath": ".asset-cache/tree-small-02/source.gltf",
+      "sourceSha256": "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d",
+      "bytes": 1182660,
+      "sha256": "ca2b0ab35d0e2b6851c845d3ab383ae8b2e521108ce0a4831836168797320990",
+      "profiles": [
+        {
+          "name": "standard",
+          "ratio": 0.08,
+          "error": 0.004,
+          "leaves": 9000,
+          "leafScale": 1.25,
+          "leafTriangles": 40000
+        },
+        {
+          "name": "light",
+          "ratio": 0.025,
+          "error": 0.009,
+          "leaves": 3400,
+          "leafScale": 1.9,
+          "leafTriangles": 12000
+        }
+      ],
+      "primitives": [
+        {
+          "lod": "standard",
+          "material": "tree_small_02_branches",
+          "sourceTriangles": 94814,
+          "triangles": 7136,
+          "vertices": 6856
+        },
+        {
+          "lod": "standard",
+          "material": "tree_small_02_leaves",
+          "sourceTriangles": 1939380,
+          "triangles": 39961,
+          "vertices": 48601
+        },
+        {
+          "lod": "standard",
+          "material": "tree_small_02_trunk",
+          "sourceTriangles": 28293,
+          "triangles": 2256,
+          "vertices": 1540
+        },
+        {
+          "lod": "light",
+          "material": "tree_small_02_branches",
+          "sourceTriangles": 94814,
+          "triangles": 2170,
+          "vertices": 2482
+        },
+        {
+          "lod": "light",
+          "material": "tree_small_02_leaves",
+          "sourceTriangles": 1939380,
+          "triangles": 12000,
+          "vertices": 14786
+        },
+        {
+          "lod": "light",
+          "material": "tree_small_02_trunk",
+          "sourceTriangles": 28293,
+          "triangles": 694,
+          "vertices": 516
+        }
+      ]
+    },
+    {
+      "id": "daniel",
+      "sourcePath": ".asset-cache/people/daniel.glb",
+      "sourceSha256": "3e68ffc55382bd01e8a3ae52c3f22cdbd24d68e3e72ce6a21a5233903992d230",
+      "bytes": 320100,
+      "sha256": "c6771e0b45fdf8d45e9f596d7ec877ab17b5608ee2443f72d00c16fbeb812a48",
+      "profiles": [
+        {
+          "name": "standard",
+          "ratio": 0.12,
+          "error": 0.0025
+        }
+      ],
+      "primitives": [
+        {
+          "lod": "standard",
+          "material": "man skin",
+          "sourceTriangles": 54688,
+          "triangles": 6562,
+          "vertices": 5056
+        },
+        {
+          "lod": "standard",
+          "material": "man skin.001",
+          "sourceTriangles": 3040,
+          "triangles": 722,
+          "vertices": 618
+        },
+        {
+          "lod": "standard",
+          "material": "man skin.001",
+          "sourceTriangles": 736,
+          "triangles": 87,
+          "vertices": 128
+        },
+        {
+          "lod": "standard",
+          "material": "man skin.001",
+          "sourceTriangles": 4800,
+          "triangles": 575,
+          "vertices": 475
+        },
+        {
+          "lod": "standard",
+          "material": "man eyes",
+          "sourceTriangles": 2040,
+          "triangles": 1290,
+          "vertices": 697
+        },
+        {
+          "lod": "standard",
+          "material": "man male_casualsuit05",
+          "sourceTriangles": 23984,
+          "triangles": 2877,
+          "vertices": 2465
+        },
+        {
+          "lod": "standard",
+          "material": "man shoes01",
+          "sourceTriangles": 13280,
+          "triangles": 2064,
+          "vertices": 1891
+        },
+        {
+          "lod": "standard",
+          "material": "man hair",
+          "sourceTriangles": 3678,
+          "triangles": 2638,
+          "vertices": 2409
+        }
+      ]
+    },
+    {
+      "id": "sage",
+      "sourcePath": ".asset-cache/people/sage.glb",
+      "sourceSha256": "082aa400e4143d1e3f0271ded97dc580ca15b9a2f9c36cd06782a5d4ed528b7d",
+      "bytes": 193708,
+      "sha256": "f2b65dd0012ecf84fd58a201a0212609fe6e7768c63f9c0f6405f165ce782695",
+      "profiles": [
+        {
+          "name": "standard",
+          "ratio": 0.12,
+          "error": 0.0025
+        }
+      ],
+      "primitives": [
+        {
+          "lod": "standard",
+          "material": "Sage | anatomical body.bob01",
+          "sourceTriangles": 3975,
+          "triangles": 2952,
+          "vertices": 2206
+        },
+        {
+          "lod": "standard",
+          "material": "Sage | anatomical body.female_casualsuit01",
+          "sourceTriangles": 985,
+          "triangles": 927,
+          "vertices": 532
+        },
+        {
+          "lod": "standard",
+          "material": "Sage | top",
+          "sourceTriangles": 1002,
+          "triangles": 959,
+          "vertices": 602
+        },
+        {
+          "lod": "standard",
+          "material": "Sage | anatomical body.low-poly",
+          "sourceTriangles": 172,
+          "triangles": 164,
+          "vertices": 92
+        },
+        {
+          "lod": "standard",
+          "material": "Sage | anatomical body.body",
+          "sourceTriangles": 31924,
+          "triangles": 3830,
+          "vertices": 2226
+        },
+        {
+          "lod": "standard",
+          "material": "Sage | anatomical body.shoes05",
+          "sourceTriangles": 1258,
+          "triangles": 570,
+          "vertices": 415
+        }
+      ]
+    },
+    {
+      "id": "leo",
+      "sourcePath": ".asset-cache/people/leo.glb",
+      "sourceSha256": "24e1d91006c764c0f46032049f4861b9004223fdebbf1726d88ac66ff1104dbd",
+      "bytes": 322912,
+      "sha256": "22a6cdffa272f5a90f26a1580091eed44f17c11e65a0601a3c3bd5238a62839d",
+      "profiles": [
+        {
+          "name": "standard",
+          "ratio": 0.12,
+          "error": 0.0025
+        }
+      ],
+      "primitives": [
+        {
+          "lod": "standard",
+          "material": "boy skin",
+          "sourceTriangles": 54688,
+          "triangles": 6561,
+          "vertices": 5108
+        },
+        {
+          "lod": "standard",
+          "material": "boy skin",
+          "sourceTriangles": 3040,
+          "triangles": 771,
+          "vertices": 668
+        },
+        {
+          "lod": "standard",
+          "material": "boy skin",
+          "sourceTriangles": 736,
+          "triangles": 88,
+          "vertices": 129
+        },
+        {
+          "lod": "standard",
+          "material": "boy skin",
+          "sourceTriangles": 4800,
+          "triangles": 575,
+          "vertices": 469
+        },
+        {
+          "lod": "standard",
+          "material": "boy eyes",
+          "sourceTriangles": 2040,
+          "triangles": 1308,
+          "vertices": 706
+        },
+        {
+          "lod": "standard",
+          "material": "boy male_casualsuit03",
+          "sourceTriangles": 19200,
+          "triangles": 2304,
+          "vertices": 2150
+        },
+        {
+          "lod": "standard",
+          "material": "boy shoes05",
+          "sourceTriangles": 12256,
+          "triangles": 1652,
+          "vertices": 1519
+        },
+        {
+          "lod": "standard",
+          "material": "boy hair",
+          "sourceTriangles": 3678,
+          "triangles": 2637,
+          "vertices": 2401
+        }
+      ]
+    }
+  ]
+}

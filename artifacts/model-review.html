@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Prepared model review</title><link rel="icon" href="/favicon.svg">
+<style>body{margin:0;background:#e8e7e1;color:#173830;font:14px Arial}header{padding:20px 34px;display:flex;justify-content:space-between;align-items:center}h1{font:30px Georgia;margin:0}button{padding:12px 20px;border:1px solid #b7c1b5;background:#f8f6ed;color:inherit;cursor:pointer}canvas{display:block}p{margin:5px 0 0;color:#56675b}</style>
+<header><div><h1>Prepared landscape & residents</h1><p>Actual optimized CC0 models · local quality review</p></div><button id="quality">Show Light tree</button></header><div id="status" role="status">Loading models…</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight-96);renderer.setPixelRatio(1.4);renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e8e7e1');
+const camera=new THREE.PerspectiveCamera(36,innerWidth/(innerHeight-96),.1,100);camera.position.set(6,3.2,12);camera.lookAt(.3,2.2,0);
+scene.add(new THREE.HemisphereLight('#e1edfa','#6e755c',2));const sun=new THREE.DirectionalLight('#fff0d5',3);sun.position.set(-5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.03;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:'#d8d9cb',roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+let maxTextureSize=0;
+function prepare(root,height,x,rotation=0){root.updateWorldMatrix(true,true);const b=new THREE.Box3().setFromObject(root);const center=b.getCenter(new THREE.Vector3());const group=new THREE.Group();group.add(root);root.position.add(new THREE.Vector3(-center.x,-b.min.y,-center.z));group.scale.setScalar(height/(b.max.y-b.min.y));group.position.x=x;group.rotation.y=rotation;root.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;for(const value of Object.values(n.material)){if(value?.isTexture)maxTextureSize=Math.max(maxTextureSize,value.image.width,value.image.height)}}});scene.add(group);return group}
+const tree=await loader.loadAsync('/assets/environment/tree.glb');const standard=prepare(tree.scene.getObjectByName('standard'),5.5,-2.5,-.5);const light=prepare(tree.scene.getObjectByName('light'),5.5,-2.5,-.5);light.visible=false;
+await Promise.all([['daniel',1.79,.9],['sage',1.76,2.1],['leo',1.18,3.15]].map(async([id,h,x])=>{const g=await loader.loadAsync(`/assets/environment/${id}.glb`);prepare(g.scene,h,x,.2)}));
+function render(){renderer.render(scene,camera)}render();document.querySelector('#status').remove();document.body.dataset.maxTextureSize=String(maxTextureSize);document.body.dataset.ready='true';
+document.querySelector('#quality').onclick=()=>{standard.visible=!standard.visible;light.visible=!light.visible;document.querySelector('#quality').textContent=standard.visible?'Show Light tree':'Show Standard tree';render()};
+</script></html>
