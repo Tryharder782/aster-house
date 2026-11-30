@@ -170,7 +170,7 @@ export const amenities = [
     location: 'West courtyard',
     position: [-29, 1.2, 3] as [number, number, number],
     description:
-      'A sheltered courtyard with native-inspired planting and shaded seating, connecting the entrance to a quieter outdoors.',
+      'Follow the garden path to shaded seating, a shallow reflecting pool and seasonal planting.',
     kind: 'courtyard',
   },
 ];

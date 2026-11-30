@@ -218,9 +218,9 @@ function Camera({
       : preset === 'playground'
         ? new Vector3(-41.3, 1.25, 14)
         : preset === 'gate'
-          ? new Vector3(22, 1.9, 48)
+          ? new Vector3(18.2, 2.3, 46.5)
           : preset === 'garden'
-            ? new Vector3(-33.5, 1.7, 2.5)
+            ? new Vector3(-35.4, 1.35, 0.8)
             : preset === 'entry'
               ? new Vector3(-1, 2, 17.4)
               : preset === 'terrace'
@@ -244,7 +244,7 @@ function Camera({
     if (!view.floorId) {
       const closeFraming = Math.max(1, 0.9 / (size.width / size.height));
       if (preset === 'garden')
-        to = target.clone().add(new Vector3(11, 5.2, 16).multiplyScalar(closeFraming));
+        to = target.clone().add(new Vector3(13.8, 5.8, 12.5).multiplyScalar(closeFraming));
       if (preset === 'entry')
         to = target.clone().add(new Vector3(2.4, 1.25, 23.5).multiplyScalar(closeFraming));
       if (preset === 'terrace')
@@ -252,7 +252,7 @@ function Camera({
       if (preset === 'playground')
         to = target.clone().add(new Vector3(-6.8, 3.4, -19.5).multiplyScalar(closeFraming));
       if (preset === 'gate')
-        to = target.clone().add(new Vector3(14, 7, 22).multiplyScalar(closeFraming));
+        to = target.clone().add(new Vector3(10.5, 9, 26).multiplyScalar(closeFraming));
     }
     flight.current = {
       start: camera.position.clone(),

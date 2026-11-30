@@ -19,10 +19,19 @@ import { Batch, Solid, type Part, type V3 } from './geometry';
 import type { Materials } from './materials';
 import { PlantingBeds } from './PlantingBeds';
 import { ImportedTrees, type TreePlacement } from './ImportedModels';
-import { gardenCourt, pergola, plantingBeds } from '../data/courtyard';
+import {
+  gardenCourt,
+  groveLights,
+  pergola,
+  plantingBeds,
+  plantingIslands,
+} from '../data/courtyard';
 import { CourtyardFurniture, CourtyardWalks } from './CourtyardPlan';
 import { entrancePlanters } from './EntranceFrontage';
 import { LandscapeGround } from './SkyBackdrop';
+import { ReflectingPool } from './ReflectingPool';
+import { FlowerBeds } from './FlowerBeds';
+import { LawnIslands } from './LawnIslands';
 
 function rng(seed: number) {
   return () => {
@@ -65,10 +74,10 @@ function leafTexture() {
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }
-type Plant = { p: V3; h: number; r: number; red?: boolean; imported?: boolean };
+type Plant = { p: V3; h: number; r: number; red?: boolean; imported?: boolean; lush?: boolean };
 const trees: Plant[] = [
   { p: [-30, 0, 20], h: 6.3, r: 2.4, imported: true },
-  { p: [-34, 0, 8], h: 7.2, r: 2.7, imported: true },
+  { p: [-33.3, 0, 10.2], h: 7.2, r: 2.7, imported: true },
   { p: [-24, 0, -6.5], h: 6.8, r: 2.8 },
   { p: [gardenCourt.x, 0.44, gardenCourt.z], h: 7, r: 2.65, imported: true },
   { p: [-9.5, 0, 36.35], h: 6.4, r: 2.25, red: true },
@@ -88,6 +97,15 @@ const trees: Plant[] = [
   { p: [-5, 0, -21], h: 6.5, r: 2.5 },
   { p: [-8, 47, -8], h: 2.6, r: 1 },
   { p: [-8, 47, 9], h: 2.4, r: 1 },
+  { p: [-10.5, 0.055, 41.15], h: 3.8, r: 1.7, red: true, lush: true },
+  { p: [5.0, 0.055, 41.55], h: 4.05, r: 1.8, lush: true },
+  { p: [-5.7, 0.055, 51.15], h: 5.25, r: 2.6, lush: true },
+  { p: [3.1, 0.055, 51.75], h: 4.85, r: 2.15, red: true, lush: true },
+  { p: [-22.25, 0.055, 46.45], h: 4.6, r: 2.05, lush: true },
+  { p: [-35, 0.055, 47.1], h: 5.75, r: 2.65, lush: true },
+  { p: [-70.7, 0.055, 47.9], h: 4.7, r: 2.2, red: true, lush: true },
+  { p: [-29.8, 0.055, -30.3], h: 5.7, r: 2.65, lush: true },
+  { p: [-4, 0.055, -32.7], h: 6.3, r: 2.8, lush: true },
 ];
 const importedTrees: TreePlacement[] = trees
   .filter((t) => t.imported)
@@ -182,7 +200,11 @@ function Foliage({ lowQuality }: { lowQuality: boolean }) {
           tree.red ? 0.4 : 0.34 + random() * 0.18,
           tree.red ? 0.16 + random() * 0.07 : 0.2 + random() * 0.13,
         );
-        l.push({ matrix: new Matrix4().compose(pos, q, new Vector3(size, size * 1.65, 1)), color });
+        const leafSize = tree.lush ? size * 1.29 : size;
+        l.push({
+          matrix: new Matrix4().compose(pos, q, new Vector3(leafSize, leafSize * 1.65, 1)),
+          color,
+        });
       }
     });
     return { l, b };
@@ -253,6 +275,25 @@ function Shrubs() {
     for (const [x, y, z] of entrancePlanters)
       for (const offset of [-0.64, 0, 0.64])
         result.push({ position: [x + offset, y, z], scale: offset === 0 ? 0.62 : 0.51 });
+    for (const { x, z, radiusX, radiusZ, hedge } of plantingIslands) {
+      if (hedge) {
+        for (let offset = -radiusX + 1.4; offset < radiusX - 1; offset += 1.32) {
+          result.push({
+            position: [x + offset, 0.055, z + 0.22 * Math.sin(offset * 0.59)],
+            scale: 0.98 + 0.22 * Math.cos(offset * 1.52),
+          });
+        }
+        continue;
+      }
+      for (const [u, v, scale] of [
+        [-0.66, -0.12, 0.84],
+        [-0.47, 0.26, 1.08],
+        [0.11, -0.26, 0.96],
+        [0.52, 0.26, 1.17],
+        [0.68, 0.05, 0.78],
+      ])
+        result.push({ position: [x + radiusX * u, 0.055, z + radiusZ * v], scale });
+    }
     return result;
   }, []);
   return (
@@ -362,6 +403,7 @@ export function Courtyard({
         add(metal, [x, 0.55, z], [0.14, 1.1, 0.14]);
         add(stone, [x, 1.02, z], [0.16, 0.09, 0.16]);
       }
+    for (const { x, z } of groveLights) add(metal, [x, 0.468, z], [0.13, 0.84, 0.13]);
     for (let i = 0; i < 4; i++) add(stone, [0, 0.06 + i * 0.045, 18.3 - i * 0.45], [9, 0.1, 0.45]);
     return { stone, metal, wood };
   }, []);
@@ -370,6 +412,9 @@ export function Courtyard({
       <LandscapeGround timeOfDay={evening ? 'evening' : 'day'} />
       <CourtyardWalks materials={m} />
       <CourtyardFurniture materials={m} />
+      <ReflectingPool materials={m} />
+      <FlowerBeds materials={m} lowQuality={lowQuality} />
+      <LawnIslands lowQuality={lowQuality} />
       {(Object.keys(parts) as (keyof typeof parts)[]).map((key) => (
         <Batch key={key} parts={parts[key]} material={key === 'stone' ? m.castStone : m[key]} />
       ))}

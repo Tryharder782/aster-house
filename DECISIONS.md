@@ -18,4 +18,8 @@ The scene combines a procedural building shell and courtyard with physically bas
 
 Site paving and the grass mask share dimensions. Grass instances cover the eligible grounds in tiles the renderer can cull outside the camera view. The ground-floor slab uses the podium height from the building catalog. Stair treads, stringers and handrails derive from the playground deck height.
 
+The new terrace extends the west pavilion pad and connects to the garden walk. The water surface uses a generated normal map and the shared environment light, so inspecting the garden requires no additional render pass or network asset. Flower beds are cut out of the lawn mask and use instanced stems, petals and centers.
+
+The lawn planting uses the same irregular outline for turf exclusion and soil geometry. Instanced perennials fill the low layer. Existing shrub and tree geometry supplies the middle and upper layers. The southern seating pocket connects to the promenade through the same paving layout as the other paths.
+
 Read the [scene evolution](EXTENSIONS.md) and [verification results](VERIFICATION.md) for more detail.

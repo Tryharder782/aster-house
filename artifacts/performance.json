@@ -1,6 +1,6 @@
 {
-  "measuredAtUtc": "2026-11-22T10:28:18.573Z",
-  "browserVersion": "158.0.8127.36",
+  "measuredAtUtc": "2026-11-30T03:39:05.161Z",
+  "browserVersion": "158.0.8127.37",
   "os": "win32",
   "cpu": "11th Gen Intel(R) Core(TM) i7-11700F @ 2.50GHz",
   "systemMemoryBytes": 34203451392,
@@ -12,23 +12,23 @@
   "cache": "new isolated browser context, first navigation, no service worker",
   "throttling": "none",
   "productionServer": "Vite preview, http://127.0.0.1:5273, encoded and decoded HTTP sizes from browser timing",
-  "readyHotspotObservedMs": 6156,
-  "dayReflectionObservedMs": 9928,
+  "readyHotspotObservedMs": 7479,
+  "dayReflectionObservedMs": 12367,
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
   "dpr": 1,
   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002216) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "vendor": "Google Inc. (NVIDIA)",
-  "domContentLoadedMs": 47.20000000298023,
-  "loadEventMs": 47.6000000089407,
-  "resourceTransferBytes": 4708306,
-  "resourceEncodedBytes": 4700806,
-  "resourceDecodedBytes": 6179696,
+  "domContentLoadedMs": 45.59999999962747,
+  "loadEventMs": 46.09999999962747,
+  "resourceTransferBytes": 4712181,
+  "resourceEncodedBytes": 4704681,
+  "resourceDecodedBytes": 6191775,
   "resources": [
     {
-      "name": "/assets/index-D-lfgZp-.js",
-      "transfer": 79242,
-      "encoded": 78942,
-      "decoded": 253658
+      "name": "/assets/index-Cg7Qf6F9.js",
+      "transfer": 79237,
+      "encoded": 78937,
+      "decoded": 253630
     },
     {
       "name": "/assets/index-Dp0A0d6W.css",
@@ -37,10 +37,10 @@
       "decoded": 22637
     },
     {
-      "name": "/assets/Scene-DdRCrUdA.js",
-      "transfer": 308540,
-      "encoded": 308240,
-      "decoded": 1128409
+      "name": "/assets/Scene-CaHgokpu.js",
+      "transfer": 312420,
+      "encoded": 312120,
+      "decoded": 1140516
     },
     {
       "name": "/favicon.svg",
@@ -67,12 +67,6 @@
       "decoded": 2466
     },
     {
-      "name": "/assets/architecture/pavers-color.webp",
-      "transfer": 83988,
-      "encoded": 83688,
-      "decoded": 83688
-    },
-    {
       "name": "/assets/architecture/grass-color.webp",
       "transfer": 149802,
       "encoded": 149502,
@@ -83,6 +77,12 @@
       "transfer": 166166,
       "encoded": 165866,
       "decoded": 165866
+    },
+    {
+      "name": "/assets/architecture/pavers-color.webp",
+      "transfer": 83988,
+      "encoded": 83688,
+      "decoded": 83688
     },
     {
       "name": "/assets/architecture/pavers-normal.webp",
@@ -175,26 +175,26 @@
       "decoded": 32516
     }
   ],
-  "jsHeapUsedBytes": 100543689,
-  "jsHeapAllocatedBytes": 167126653,
+  "jsHeapUsedBytes": 118454719,
+  "jsHeapAllocatedBytes": 184048703,
   "interaction": {
     "medianMs": 4.199999999998909,
-    "p95Ms": 4.299999999999272,
+    "p95Ms": 8.100000000000364,
     "longFramesOver50Ms": 0,
-    "sampleCount": 840,
-    "periodMs": 3503.1999999910586
+    "sampleCount": 799,
+    "periodMs": 3501.2999999998137
   },
-  "eveningSwitchObservedMs": 5103,
-  "eveningReflectionObservedMs": 10297,
+  "eveningSwitchObservedMs": 5947,
+  "eveningReflectionObservedMs": 12154,
   "eveningInteraction": {
-    "medianMs": 4.200000000000728,
-    "p95Ms": 4.299999999999272,
+    "medianMs": 4.19999999999709,
+    "p95Ms": 4.30000000000291,
     "longFramesOver50Ms": 0,
-    "sampleCount": 834,
-    "periodMs": 3503.8999999910593
+    "sampleCount": 801,
+    "periodMs": 3501.699999999626
   },
-  "decodedBuildBytes": 6347879,
-  "gzipBuildBytes": 4353851,
+  "decodedBuildBytes": 6361558,
+  "gzipBuildBytes": 4359326,
   "errors": [],
   "requestFailures": [],
   "limits": [

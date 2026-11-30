@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { site } from '../src/data/site';
-import { playOpening, walks } from '../src/data/courtyard';
+import {
+  flowerBeds,
+  islandRadius,
+  plantingIslands,
+  playOpening,
+  reflectingPool,
+  walks,
+} from '../src/data/courtyard';
 import { isLawn } from '../src/data/lawn';
 describe('complex site plan', () => {
   const blocks = [
@@ -83,5 +90,42 @@ describe('complex site plan', () => {
     expect([walks.playEntry.minX, walks.playEntry.maxX]).toEqual(
       playOpening.map((x) => site.playground.x + x),
     );
+  });
+
+  it('keeps the promenade clear next to the flower beds and the reflecting pool', () => {
+    for (const { x, z, width, depth } of flowerBeds) {
+      expect(isLawn(x, z)).toBe(false);
+      for (const path of Object.values(walks))
+        expect(
+          x + width / 2 <= path.minX ||
+            x - width / 2 >= path.maxX ||
+            z + depth / 2 <= path.minZ ||
+            z - depth / 2 >= path.maxZ,
+        ).toBe(true);
+    }
+    const poolEdge = reflectingPool.x + reflectingPool.width / 2;
+    expect(walks.gardenWalk.minX - poolEdge).toBeGreaterThan(3.5);
+    expect(walks.poolTerrace.maxZ).toBeLessThan(site.playground.z - site.playground.depth / 2);
+    expect(reflectingPool.z - reflectingPool.depth / 2).toBeGreaterThan(walks.poolTerrace.minZ);
+    expect(reflectingPool.z + reflectingPool.depth / 2).toBeLessThan(walks.poolTerrace.maxZ);
+    expect(isLawn(reflectingPool.x, reflectingPool.z)).toBe(false);
+  });
+
+  it('cuts the landscaped islands out of the turf and keeps their edges off the paths', () => {
+    for (const bed of plantingIslands) {
+      expect(isLawn(bed.x, bed.z)).toBe(false);
+      for (let section = 0; section < 64; section++) {
+        const angle = (section / 64) * 2 * Math.PI;
+        const boundary = islandRadius(bed, angle);
+        const x = bed.x + Math.cos(angle) * bed.radiusX * boundary;
+        const z = bed.z + Math.sin(angle) * bed.radiusZ * boundary;
+        expect(
+          Object.values(walks).some(
+            (walk) => x > walk.minX && x < walk.maxX && z > walk.minZ && z < walk.maxZ,
+          ),
+        ).toBe(false);
+        expect(z).toBeLessThan(site.bounds.maxZ - 0.4);
+      }
+    }
   });
 });

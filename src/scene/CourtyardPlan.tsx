@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { gardenCourt, walks } from '../data/courtyard';
+import { gardenCourt, reflectingPool, walks } from '../data/courtyard';
 import { Batch, type Part, type V3 } from './geometry';
 import type { Materials } from './materials';
 
@@ -113,6 +113,9 @@ export function CourtyardFurniture({ materials: m }: { materials: Materials }) {
     bench(-11.2, 22.35, 0);
     bench(11.2, 22.35, 0);
     bench(-59, 42.65, Math.PI);
+    bench(-30.45, reflectingPool.z, -Math.PI / 2, 2.15);
+    bench(-5.9, 46.92, Math.PI, 2.8);
+    bench(2.75, 46.92, Math.PI, 2.8);
     // Low guides on either side of the car park's marked pedestrian crossing.
     for (const z of [40.9, 44.9])
       metal.push({ position: [19.05, 0.54, z], size: [0.12, 0.9, 0.12] });

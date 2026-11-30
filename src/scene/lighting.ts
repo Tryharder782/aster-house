@@ -1,3 +1,5 @@
+import { groveLights } from '../data/courtyard';
+
 export type TimeOfDay = 'day' | 'evening';
 
 export const interiorLighting = {
@@ -52,6 +54,13 @@ export const lighting = {
 
 // Shared coordinates for visible fixtures, inexpensive ground pools and local illumination.
 export const fixtures = [
+  ...groveLights.map(({ x, z }) => ({
+    position: [x, 0.894, z] as [number, number, number],
+    size: [0.16, 0.07, 0.16] as [number, number, number],
+    power: 6,
+    distance: 5,
+    pool: 1.9,
+  })),
   ...[-55, -25, 6, 37].flatMap((x) =>
     [-43, 35].map((z) => ({
       position: [x + 1, 5.11, z] as [number, number, number],
