@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Tryharder782/aster-house/actions/workflows/ci.yml/badge.svg)](https://github.com/Tryharder782/aster-house/actions/workflows/ci.yml)
 
+[Open the live demo](https://aster-house-lilac.vercel.app/)
+
 An interactive apartment explorer for a fictional residential development. Orbit the 3D courtyard, select a floor and compare apartments using the same catalog in 3D and 2D. Built with React, TypeScript, Three.js, React Three Fiber and Vite.
 
 ![Aster House 3D courtyard and the three residential buildings](docs/images/complex-overview.webp)
