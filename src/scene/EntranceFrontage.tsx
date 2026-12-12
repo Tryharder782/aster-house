@@ -24,6 +24,7 @@ const frontage = (() => {
     stone: Part[] = [],
     glass: Part[] = [],
     stock: Part[] = [],
+    lamp: Part[] = [],
     earth: Part[] = [];
   const add = (parts: Part[], position: V3, size: V3, color?: string) =>
     parts.push({ position, size, color });
@@ -37,9 +38,11 @@ const frontage = (() => {
     add(glass, [shop.x, 1.33, 15.48], [5.74, 2.02, 0.016]);
     add(metal, [shop.x + 0.44, 1.2, 15.55], [0.045, 0.39, 0.065]);
     for (const bay of [-1.72, 1.72]) {
+      add(lamp, [shop.x + bay, 2.292, 15.31], [2.01, 0.042, 0.15]);
       for (let shelf = 0; shelf < 3; shelf++) {
         const y = 0.6 + shelf * 0.44;
         add(timber, [shop.x + bay, y, 15.26], [2.1, 0.055, 0.26], shop.trim);
+        add(lamp, [shop.x + bay, y + 0.04, 15.386], [2.03, 0.014, 0.022]);
         for (let i = 0; i < 7; i++) {
           const height = 0.13 + ((i * 7 + shelf) % 4) * 0.035;
           add(
@@ -81,13 +84,14 @@ const frontage = (() => {
   }
   add(metal, [-10.3, 0.57, 16.85], [0.48, 0.95, 0.46]);
   add(metal, [-10.3, 0.98, 17.085], [0.29, 0.09, 0.025], '#1f2525');
-  return { metal, timber, stone, glass, stock, earth };
+  return { metal, timber, stone, glass, stock, earth, lamp };
 })();
 
 export function EntranceFrontage({ materials: m }: { materials: Materials }) {
   return (
     <>
       <CafeTerrace materials={m} />
+      <Batch parts={frontage.lamp} material={m.lamp} shadow={false} />
       <Batch parts={frontage.metal} material={m.metal} />
       <Batch parts={frontage.timber} material={m.wood} />
       <Batch parts={frontage.stone} material={m.castStone} />

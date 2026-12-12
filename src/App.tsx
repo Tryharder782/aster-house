@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   amenities,
   building,
@@ -13,6 +13,7 @@ import { validateCatalog } from './data/validate';
 import { matches, serializeUrl } from './domain/navigation';
 import { useExplorer } from './state/useExplorer';
 import { AmenityArt, FloorPlan, UnitPlan } from './ui/Plans';
+import { useSceneFullscreen } from './ui/useSceneFullscreen';
 import { SceneBoundary } from './ui/SceneBoundary';
 const Scene = lazy(() => import('./scene/Scene'));
 const money = (n: number) =>
@@ -25,7 +26,17 @@ const catalogErrors = validateCatalog();
 function Icon({
   name,
 }: {
-  name: 'arrow' | 'heart' | 'share' | 'layers' | 'reset' | 'sliders' | 'sun' | 'close';
+  name:
+    | 'arrow'
+    | 'heart'
+    | 'share'
+    | 'layers'
+    | 'reset'
+    | 'sliders'
+    | 'sun'
+    | 'close'
+    | 'expand'
+    | 'shrink';
 }) {
   const paths = {
     arrow: 'M4 12h16M14 6l6 6-6 6',
@@ -36,6 +47,8 @@ function Icon({
     reset: 'M3 10a9 9 0 1 1 2 9M3 3v7h7',
     sliders: 'M4 7h16M4 17h16M8 4v6M16 14v6',
     sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+    shrink: 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
     close: 'm6 6 12 12M18 6 6 18',
   };
   return (
@@ -90,7 +103,6 @@ export default function App() {
   const [lowQuality, setLowQuality] = useState(() => window.innerWidth < 768),
     [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [cameraCommand, setCameraCommand] = useState(0),
-    [intro, setIntro] = useState(!reduced),
     [share, setShare] = useState('');
   const onReady = useCallback(() => setSceneReady(true), []);
   const onLost = useCallback(() => {
@@ -109,11 +121,11 @@ export default function App() {
     q.addEventListener('change', change);
     return () => q.removeEventListener('change', change);
   }, []);
+  const details = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!sceneReady || !intro) return;
-    const timer = setTimeout(() => setIntro(false), 1200);
-    return () => clearTimeout(timer);
-  }, [sceneReady, intro, cameraCommand]);
+    if (details.current) details.current.scrollTop = 0;
+  }, [view.floorId, view.unitId, panel]);
+  const screen = useSceneFullscreen(!view.floorId && !fallback);
   useEffect(() => {
     const restore = () => {
       setPanel('apartments');
@@ -133,7 +145,6 @@ export default function App() {
     setPanel('apartments');
     selectFloor(id);
     setShare('');
-    setCameraCommand((n) => Math.abs(n));
   };
   const chooseUnit = (id: string) => {
     setPanel('apartments');
@@ -210,7 +221,8 @@ export default function App() {
       </header>
       <div className="workspace">
         <section
-          className={`scene-section ${floor ? 'is-floor' : ''}`}
+          ref={screen.container}
+          className={`scene-section ${floor ? 'is-floor' : fallback ? '' : 'exterior'} ${screen.expanded ? 'expanded' : ''}`}
           aria-label="Building explorer"
         >
           <div className="scene-heading">
@@ -248,13 +260,20 @@ export default function App() {
             )}
           </nav>
           <div className="scene-stage" data-testid="scene-stage">
+            {!floor && !fallback && !sceneReady && (
+              <div className="scene-poster" role="status">
+                <span>Loading interactive view…</span>
+              </div>
+            )}
             {!fallback ? (
               <SceneBoundary key={sceneKey} onError={onError}>
                 <Suspense
                   fallback={
-                    <div className="loading-scene" role="status">
-                      Preparing your perspective…
-                    </div>
+                    floor && (
+                      <div className="loading-scene" role="status">
+                        Preparing your perspective…
+                      </div>
+                    )
                   }
                 >
                   <Scene
@@ -263,12 +282,14 @@ export default function App() {
                     onFloor={chooseFloor}
                     onUnit={chooseUnit}
                     onAmenity={(id) => {
+                      if (screen.expanded) screen.close();
                       setActiveAmenity(id);
                       setPanel('amenities');
                     }}
                     activeAmenity={panel === 'amenities' ? activeAmenity : null}
                     lowQuality={lowQuality}
-                    reducedMotion={reduced || cameraCommand < 0}
+                    autoIntro={!sceneReady && sceneKey === 0 && !view.floorId}
+                    reducedMotion={reduced}
                     cameraCommand={cameraCommand}
                     onLost={onLost}
                     onReady={onReady}
@@ -334,6 +355,15 @@ export default function App() {
           </div>
           {!fallback && (
             <div className="scene-toolbar">
+              {!floor && (
+                <button
+                  aria-label={screen.expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  title={screen.expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  onClick={screen.toggle}
+                >
+                  <Icon name={screen.expanded ? 'shrink' : 'expand'} />
+                </button>
+              )}
               <button
                 aria-label="Reset camera"
                 title="Reset camera"
@@ -360,17 +390,6 @@ export default function App() {
               </button>
             </div>
           )}
-          {intro && !reduced && !fallback && sceneReady && (
-            <button
-              className="skip-intro"
-              onClick={() => {
-                setCameraCommand((n) => -Math.abs(n) - 1);
-                setIntro(false);
-              }}
-            >
-              Skip introduction
-            </button>
-          )}
           <div className="scene-footer">
             <span>
               {fallback
@@ -386,7 +405,7 @@ export default function App() {
             </span>
           </div>
         </section>
-        <aside className="information-panel" aria-label="Apartment information">
+        <aside ref={details} className="information-panel" aria-label="Apartment information">
           <details className="filters">
             <summary>
               <span>
@@ -502,13 +521,11 @@ export default function App() {
               <div className="building-info">
                 <div className="eyebrow">THE ASTER COLLECTION</div>
                 <h2>
-                  Room to
-                  <br />
+                  Room to <br />
                   make it yours.
                 </h2>
                 <p className="lead">
-                  Thoughtfully imagined homes.
-                  <br />A new perspective on everyday living.
+                  One to three bedrooms, with a garden court below and a shared terrace above.
                 </p>
                 <div className="building-stats">
                   <div>

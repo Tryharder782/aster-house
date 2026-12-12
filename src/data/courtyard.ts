@@ -53,11 +53,33 @@ export function isInPlantingIsland(island: PlantingIsland, x: number, z: number)
 }
 
 export const groveLights = [
+  ...[-4.54, 4.54].flatMap((x) => [
+    { x, z: 24.55 },
+    { x, z: 29.48 },
+  ]),
   { x: -3.64, z: 38.8 },
   { x: 0.24, z: 42.1 },
 ] as const;
 
+export const benches: readonly [x: number, z: number, angle: number, width: number][] = [
+  [-32.3, 15, -Math.PI / 2, 2.6],
+  [-32.3, 18, -Math.PI / 2, 2.6],
+  [-24.6, 36.9, Math.PI / 2, 2.6],
+  [-17.4, 36.9, -Math.PI / 2, 2.6],
+  [-11.2, 22.35, 0, 2.6],
+  [11.2, 22.35, 0, 2.6],
+  [-59, 42.65, Math.PI, 2.6],
+  [-30.45, reflectingPool.z, -Math.PI / 2, 2.15],
+  [-5.9, 46.92, Math.PI, 2.8],
+  [2.75, 46.92, Math.PI, 2.8],
+];
+
 export const flowerBeds = [
+  { x: -5.02, z: 27, width: 1.43, depth: 3.84 },
+  { x: 5.02, z: 27, width: 1.43, depth: 3.84 },
+  { x: -32.6, z: 6.18, width: 3.05, depth: 1.86 },
+  { x: 18.07, z: 6, width: 1.78, depth: 7.6 },
+  { x: 18.07, z: -9, width: 1.78, depth: 7.6 },
   { x: 13.15, z: 48.4, width: 4.25, depth: 1.52 },
   { x: 12.2, z: 39.25, width: 5.9, depth: 1.65 },
   { x: -22.2, z: 2.6, width: 6.5, depth: 1.8 },

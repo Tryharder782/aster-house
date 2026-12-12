@@ -2,14 +2,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import {
   Box3,
+  Color,
+  Object3D,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   Quaternion,
   Vector3,
-  type Object3D,
 } from 'three';
+import { twigMaterial } from './treeCanopy';
 import type { V3 } from './geometry';
 
 type ModelPart = { geometry: Mesh['geometry']; material: MeshStandardMaterial };
@@ -57,8 +59,12 @@ export function ImportedTrees({
   const gltf = useGLTF('/assets/environment/tree.glb', false);
   const root = gltf.nodes[lowQuality ? 'light' : 'standard'];
   const parts = useParts(root, true);
+  const foliage = parts.find((p) => p.material.name.includes('leaves'));
   return (
     <group name="Licensed Poly Haven trees">
+      {foliage && (
+        <LeafClusters placements={placements} foliage={foliage} lowQuality={lowQuality} />
+      )}
       {parts.map((part, i) => (
         <TreeBatch
           key={`${lowQuality}-${i}`}
@@ -70,6 +76,73 @@ export function ImportedTrees({
     </group>
   );
 }
+// Sample points on surviving leaf primitives instead of imposing a spherical
+// silhouette on the scanned branch network.
+function LeafClusters({
+  placements,
+  foliage,
+  lowQuality,
+}: {
+  placements: TreePlacement[];
+  foliage: ModelPart;
+  lowQuality: boolean;
+}) {
+  const ref = useRef<InstancedMesh>(null);
+  const material = useMemo(twigMaterial, []);
+  useEffect(
+    () => () => {
+      material.map?.dispose();
+      material.dispose();
+    },
+    [material],
+  );
+  const count = lowQuality ? 420 : 900;
+  useLayoutEffect(() => {
+    const mesh = ref.current!;
+    const vertex = foliage.geometry.getAttribute('position');
+    const sprig = new Object3D(),
+      base = new Matrix4(),
+      matrix = new Matrix4(),
+      color = new Color();
+    placements.forEach(({ p, h, angle }, i) => {
+      base.makeRotationY(angle).setPosition(...p);
+      for (let j = 0; j < count; j++) {
+        const idx = i * count + j;
+        sprig.position.fromBufferAttribute(vertex, (idx * 7919) % vertex.count).multiplyScalar(h);
+        sprig.rotation.set(
+          Math.sin(idx * 73) * 1.94,
+          idx * 2.399,
+          Math.cos(idx * 39) * 1.21,
+          'YXZ',
+        );
+        const size = h * (0.073 + 0.022 * Math.cos(idx * 1.571)) * (lowQuality ? 1.35 : 1);
+        sprig.scale.set(size, size, 1);
+        sprig.updateMatrix();
+        mesh.setMatrixAt(idx, matrix.multiplyMatrices(base, sprig.matrix));
+        mesh.setColorAt(
+          idx,
+          color
+            .set(i % 2 ? '#869d45' : '#699248')
+            .multiplyScalar(0.67 + (0.49 * sprig.position.y) / h),
+        );
+      }
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [count, placements, foliage]);
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[undefined, material, count * placements.length]}
+      receiveShadow
+      castShadow={!lowQuality}
+    >
+      <planeGeometry />
+    </instancedMesh>
+  );
+}
+
 function TreeBatch({
   part,
   placements,

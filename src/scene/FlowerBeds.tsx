@@ -15,7 +15,7 @@ const edging: Part[] = flowerBeds.flatMap(({ x, z, width, depth }) =>
     { position: [x + (side * (width + 0.09)) / 2, 0.095, z], size: [0.09, 0.15, depth] },
   ]),
 );
-const palette = ['#7f6eb8', '#a989cf', '#dcac67', '#f4e0ba'].map((hex) => new Color(hex));
+const palette = ['#7f76b0', '#b590de', '#f0cc9a', '#fff6e1'].map((hex) => new Color(hex));
 
 function flowerGeometry() {
   const stem = new CylinderGeometry(0.008, 0.014, 0.39, 5).translate(0, 0.195, 0);
@@ -56,14 +56,17 @@ export function FlowerBeds({
     let seed = 193;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     return flowerBeds.flatMap(({ x, z, width, depth }, bed) =>
-      Array.from({ length: Math.round(width * (lowQuality ? 8 : 16)) }, (_, index) => {
+      Array.from({ length: Math.round(width * depth * (lowQuality ? 7 : 14)) }, (_, index) => {
         const band = Math.sin(index * 0.23 + bed * 1.8) * 0.15;
+        const dx = (random() - 0.5) * (width - 0.28),
+          dz = band + (random() - 0.5) * (depth - 0.61);
+        const drift = Math.sin(dx * 2.23 + dz * 2.98 + bed * 0.47 + random() * 0.62);
         return {
-          x: x + (random() - 0.5) * (width - 0.27),
-          z: z + band + (random() - 0.5) * (depth - 0.61),
+          x: x + dx,
+          z: z + dz,
           turn: random() * 2 * Math.PI,
-          scale: 0.65 + random() * 0.7,
-          color: palette[(bed + Math.floor(random() * 4)) % palette.length],
+          scale: 0.67 + random() * 0.43 + 0.19 * drift,
+          color: palette[drift > 0.26 ? 3 : drift < -0.31 ? 0 : bed % 2 ? 1 : 2],
         };
       }),
     );

@@ -1,12 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-test('quality controls cap pixel ratio without replacing the canvas', async ({ browser }) => {
+test('quality controls cap pixel ratio without replacing the canvas', async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({
+    baseURL,
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 2,
   });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:5173');
+  await page.goto('/');
   await expect(
     page.getByRole('button', { name: 'Explore The Sky Terrace', exact: true }),
   ).toBeVisible();

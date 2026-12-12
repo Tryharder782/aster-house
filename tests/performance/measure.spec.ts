@@ -96,22 +96,27 @@ test('production cold load and camera interaction measurement', async ({ page, b
   await expect(canvas).toHaveAttribute('data-reflection', 'courtyard');
   const dayReflectionObservedMs = Date.now() - start;
   const interaction = await orbit();
-  const switchStarted = Date.now();
-  await page.getByRole('button', { name: 'View evening', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'View evening', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-  const eveningSwitchObservedMs = Date.now() - switchStarted;
-  await expect(canvas).toHaveAttribute('data-reflection', 'courtyard');
-  const eveningReflectionObservedMs = Date.now() - switchStarted;
+  const measureSwitch = async (mode: 'evening' | 'golden') => {
+    const button = page.getByRole('button', { name: 'View ' + mode, exact: true });
+    const probe = page.waitForResponse((r) => r.url().endsWith('/probe-' + mode + '.webp'));
+    const started = Date.now();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    const switchMs = Date.now() - started;
+    expect((await probe).ok()).toBe(true);
+    await expect(canvas).toHaveAttribute('data-reflection', 'courtyard');
+    return { switchMs, reflectionMs: Date.now() - started };
+  };
+  const evening = await measureSwitch('evening');
   const eveningInteraction = await orbit();
+  const golden = await measureSwitch('golden');
+  expect(initial.resources.some((r) => /probe-(evening|golden)/.test(r.name))).toBe(false);
   expect(initial.resourceEncodedBytes).toBeLessThanOrEqual(5_000_000);
   let decodedBuildBytes = 0,
     gzipBuildBytes = 0;
@@ -138,7 +143,8 @@ test('production cold load and camera interaction measurement', async ({ page, b
         cpu: cpus()[0]?.model,
         systemMemoryBytes: totalmem(),
         viewport: { width: 1440, height: 1000 },
-        quality: 'Standard, DPR cap 1.6, shadows 2048, HDRI, instanced foliage',
+        quality:
+          'Standard, DPR cap 1.6, shadows 3072, HDRI, baked courtyard probes, instanced foliage',
         cache: 'new isolated browser context, first navigation, no service worker',
         throttling: 'none',
         productionServer: `Vite preview, ${new URL(page.url()).origin}, encoded and decoded HTTP sizes from browser timing`,
@@ -146,9 +152,11 @@ test('production cold load and camera interaction measurement', async ({ page, b
         dayReflectionObservedMs,
         ...initial,
         interaction,
-        eveningSwitchObservedMs,
-        eveningReflectionObservedMs,
+        eveningSwitchObservedMs: evening.switchMs,
+        eveningReflectionObservedMs: evening.reflectionMs,
         eveningInteraction,
+        goldenSwitchObservedMs: golden.switchMs,
+        goldenReflectionObservedMs: golden.reflectionMs,
         decodedBuildBytes,
         gzipBuildBytes,
         errors,

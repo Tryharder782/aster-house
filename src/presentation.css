@@ -1,0 +1,293 @@
+/* Exterior presentation controls follow the canvas edge, including when the
+   browser embeds fullscreen content in a regular tab. */
+.exterior.expanded {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  border: none;
+  z-index: 1000;
+}
+.exterior.expanded .scene-stage {
+  inset: 0;
+}
+.exterior.expanded .scene-toolbar {
+  bottom: 39px;
+}
+.exterior.expanded :is(.floor-selector, .scene-heading, .scene-footer),
+.exterior:has([data-mode='walk']) :is(.floor-selector, .scene-heading, .scene-footer),
+.exterior:has([data-mode='tour']) :is(.floor-selector, .scene-heading, .scene-footer) {
+  display: none;
+}
+.exterior.expanded .scene-canvas-host::after,
+.scene-canvas-host:is([data-mode='tour'], [data-mode='walk'])::after {
+  background: linear-gradient(transparent 75%, #071b2342);
+}
+.exterior.expanded .scene-stage canvas,
+.exterior:has([data-mode='walk']) .scene-stage canvas {
+  touch-action: none !important;
+}
+.scene-canvas-host[data-mode='walk'] canvas {
+  cursor: grab;
+}
+.scene-canvas-host[data-mode='walk'] canvas:active {
+  cursor: grabbing;
+}
+.visit-actions,
+.walk-tip {
+  position: absolute;
+  z-index: 22;
+  color: #fcfaf2;
+  background: #092e2cde;
+  border: 1px solid #ffffff61;
+  border-radius: 6px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 3px 14px #07192120;
+}
+.visit-actions {
+  left: 24px;
+  bottom: 37px;
+  padding: 3px;
+  display: flex;
+}
+.scene-stage:has(.scene-poster) .visit-actions {
+  visibility: hidden;
+}
+.visit-actions button,
+.walk-pad button {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  border-radius: 4px;
+  height: 44px;
+  padding: 0 15px;
+}
+.visit-actions button:hover,
+.walk-pad button:is(:active, :hover) {
+  background: #ffffff26;
+}
+.visit-actions button + button {
+  border-left: 1px solid #f7f6f13b;
+}
+.visit-actions button:focus-visible,
+.walk-pad button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+.walk-tip {
+  left: 24px;
+  top: 24px;
+  padding: 12px 16px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.walk-pad {
+  position: absolute;
+  bottom: 104px;
+  left: 24px;
+  z-index: 22;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(3, 44px);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.walk-pad button {
+  border: 1px solid #ffffff80;
+  padding: 0;
+  background: #112f2dd9;
+  color: white;
+}
+.walk-pad button:is(:hover, :active) {
+  background: #32625b;
+}
+.walk-pad button:first-child {
+  grid-column: 2;
+}
+.walk-pad button:nth-child(2) {
+  grid-column: 1;
+}
+.scene-canvas-host[data-mode='walk'] .scene-views button {
+  min-width: 80px;
+}
+@media (min-width: 901px) and (max-width: 1260px) {
+  .visit-actions {
+    bottom: 103px;
+    left: auto;
+    right: 86px;
+  }
+  .walk-pad {
+    left: 12px;
+  }
+  .scene-canvas-host[data-mode='walk'] .scene-views button {
+    min-width: 65px;
+  }
+  .exterior .scene-views {
+    bottom: 29px;
+  }
+  .exterior .scene-views button {
+    min-width: 51px;
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) {
+  .exterior .scene-toolbar {
+    right: 10px;
+  }
+  .visit-actions {
+    bottom: 14px;
+    left: 10px;
+    padding: 1px;
+  }
+  .visit-actions button {
+    padding: 0 10px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .exterior .scene-time {
+    right: 10px;
+    top: 12px;
+  }
+  .exterior .scene-time button {
+    padding: 0 6px;
+  }
+  .exterior .scene-time span {
+    display: none;
+  }
+  .walk-tip {
+    display: none;
+  }
+  .walk-pad {
+    left: 10px;
+    bottom: 73px;
+  }
+  .scene-canvas-host[data-mode='walk'] .scene-views button {
+    min-width: 0;
+  }
+  .exterior.expanded .scene-stage,
+  .exterior:has(:is([data-mode='walk'], [data-mode='tour'])) .scene-stage {
+    inset: 0 0 94px;
+  }
+  .exterior.expanded .scene-toolbar,
+  .exterior:has(:is([data-mode='walk'], [data-mode='tour'])) .scene-toolbar {
+    bottom: 108px;
+  }
+  .exterior .scene-heading h1 {
+    max-width: 6.35em;
+  }
+}
+@media (max-width: 374px) {
+  .visit-actions button {
+    padding-inline: 6px;
+  }
+  .exterior .scene-heading {
+    left: 10px;
+  }
+  .exterior .scene-time button {
+    padding-inline: 4px;
+  }
+  .exterior .scene-heading h1 {
+    font-size: 22px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .exterior.expanded .scene-views {
+    display: flex;
+    bottom: 0;
+    overflow: auto;
+  }
+  .exterior.expanded .scene-views button {
+    flex: 1;
+  }
+  .exterior.expanded .scene-stage {
+    inset: 0 0 50px;
+  }
+  .exterior.expanded .scene-toolbar {
+    bottom: 62px;
+    right: 12px;
+    flex-direction: row;
+  }
+  .exterior.expanded .visit-actions {
+    bottom: 12px;
+  }
+  .exterior.expanded .scene-views {
+    bottom: -50px;
+  }
+  .exterior.expanded .walk-tip {
+    display: none;
+  }
+}
+/* The plan and tower share the same viewport. Keep the model centered
+   inside the remaining space between the floor rail and the toolbar. */
+@media (min-width: 901px) {
+  .workspace:has(.is-floor .scene-canvas-host) {
+    height: max(600px, calc(100svh - 121px));
+    min-height: 0;
+  }
+  .is-floor:has(.scene-canvas-host),
+  .is-floor:has(.scene-canvas-host) + .information-panel {
+    min-height: 0;
+  }
+  .is-floor:has(.scene-canvas-host) + .information-panel {
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .is-floor:has(.scene-canvas-host) + .information-panel > * {
+    flex-shrink: 0;
+  }
+  .is-floor:has(.scene-canvas-host) .scene-stage {
+    inset: 78px 46px 28px 108px;
+  }
+  .is-floor:has(.scene-canvas-host) .scene-heading {
+    left: 24px;
+    top: 21px;
+  }
+  .is-floor:has(.scene-canvas-host) .scene-heading h1 {
+    font-size: 32px;
+    margin-top: 6px;
+  }
+  .is-floor:has(.scene-canvas-host) .scene-heading p {
+    margin-top: 6px;
+  }
+  .is-floor:has(.scene-canvas-host) .breadcrumbs {
+    left: 24px;
+    top: 105px;
+  }
+  .is-floor:has(.scene-canvas-host) .floor-selector {
+    left: 22px;
+    top: 55%;
+    transform: translateY(-50%);
+  }
+  .is-floor:has(.scene-canvas-host) .scene-toolbar {
+    bottom: 40px;
+  }
+  .is-floor:has(.scene-canvas-host[data-focus]) .scene-stage {
+    inset: 0;
+  }
+}
+@media (max-width: 900px) {
+  .is-floor:has(.scene-canvas-host[data-focus]) .scene-stage {
+    inset: 0 0 145px;
+  }
+}
+.is-floor:has([data-focus]) :is(.scene-heading, .breadcrumbs) {
+  visibility: hidden;
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .is-floor:has(.scene-canvas-host) + .information-panel {
+    padding-top: 12px;
+  }
+  .is-floor:has(.scene-canvas-host) + .information-panel .filters {
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+  }
+}

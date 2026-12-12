@@ -51,7 +51,13 @@ export function WallSign({
       <Solid position={[0, 0, 0]} size={[width, height, 0.05]} material={m.metal} />
       <mesh position={[0, 0, 0.026]} receiveShadow>
         <planeGeometry args={[width, height]} />
-        <meshStandardMaterial map={texture} roughness={0.68} />
+        <meshStandardMaterial
+          map={texture}
+          emissiveMap={texture}
+          emissive="#fff1d5"
+          emissiveIntensity={0.33}
+          roughness={0.68}
+        />
       </mesh>
     </group>
   );

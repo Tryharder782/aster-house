@@ -8,7 +8,7 @@ import {
   Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { islandRadius, plantingIslands, type PlantingIsland } from '../data/courtyard';
+import { flowerBeds, islandRadius, plantingIslands, type PlantingIsland } from '../data/courtyard';
 
 const hues = ['#76964a', '#a79961', '#55834a', '#78628c', '#b1b784'].map((hex) => new Color(hex));
 
@@ -105,10 +105,11 @@ export function LawnIslands({ lowQuality }: { lowQuality: boolean }) {
     const spacing = lowQuality ? 0.91 : 0.59;
     let seed = 1173;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    return plantingIslands.flatMap((island, bed) => {
+    const islands = plantingIslands.flatMap((island, bed) => {
       const centers: {
         x: number;
         z: number;
+        y: number;
         scale: number;
         height: number;
         angle: number;
@@ -127,6 +128,7 @@ export function LawnIslands({ lowQuality }: { lowQuality: boolean }) {
           centers.push({
             x: island.x + px,
             z: island.z + pz,
+            y: 0.055,
             scale: 0.8 + random() * 0.54,
             height: 0.59 + 0.84 * (1 - r / rim) + random() * 0.5,
             angle: random() * 2 * Math.PI,
@@ -135,13 +137,26 @@ export function LawnIslands({ lowQuality }: { lowQuality: boolean }) {
         }
       return centers;
     });
+    // Keep a dense low layer below the flower heads, with a reveal at the curb.
+    const groundCover = flowerBeds.flatMap(({ x, z, width, depth }) =>
+      Array.from({ length: Math.round(width * depth * (lowQuality ? 8 : 18)) }, () => ({
+        x: x + (random() - 0.5) * (width - 0.3),
+        z: z + (random() - 0.5) * (depth - 0.3),
+        y: 0.142,
+        scale: 0.38 + 0.24 * random(),
+        height: 0.29 + 0.36 * random(),
+        angle: random() * Math.PI * 2,
+        tint: hues[random() < 0.57 ? 0 : 2],
+      })),
+    );
+    return islands.concat(groundCover);
   }, [lowQuality]);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     const shape = new Object3D();
-    plants.forEach(({ x, z, scale, height, angle, tint }, i) => {
-      shape.position.set(x, 0.055, z);
+    plants.forEach(({ x, y, z, scale, height, angle, tint }, i) => {
+      shape.position.set(x, y, z);
       shape.rotation.y = angle;
       shape.scale.set(scale, height, scale);
       shape.updateMatrix();

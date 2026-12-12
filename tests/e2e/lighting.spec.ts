@@ -64,16 +64,17 @@ test('day/evening changes the rendered scene and retains the apartment workflow'
   expect(errors).toEqual([]);
 });
 
-test('evening controls work with touch at 360 and 390 pixels', async ({ browser }) => {
+test('evening controls work with touch at 360 and 390 pixels', async ({ browser, baseURL }) => {
   for (const width of [360, 390]) {
     const context = await browser.newContext({
+      baseURL,
       viewport: { width, height: 844 },
       isMobile: true,
       hasTouch: true,
       reducedMotion: 'reduce',
     });
     const page = await context.newPage();
-    await page.goto('http://127.0.0.1:5173/');
+    await page.goto('/');
     await expect(
       page.getByRole('button', { name: 'Explore The Sky Terrace', exact: true }),
     ).toBeVisible();

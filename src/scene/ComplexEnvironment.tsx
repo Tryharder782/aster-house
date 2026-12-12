@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from 'react';
-import { site, sitePaving } from '../data/site';
+import { site, sitePaving, parkingLevel } from '../data/site';
 import { units } from '../data/catalog';
 import { BuildingModel } from './BuildingModel';
 import { PavedSurface } from './Courtyard';
 import { Batch, Solid, type Part, type V3 } from './geometry';
-import { Car, Resident } from './SiteDetails';
+import { ParkedCars } from './ParkedCars';
+import { Residents } from './SiteDetails';
+import { Neighborhood } from './Neighborhood';
 import { Playground } from './Playground';
-import { ImportedResident } from './ImportedModels';
 import { LawnBlades } from './LawnBlades';
 import { WallSign } from './WallSign';
 import type { Materials } from './materials';
@@ -61,18 +62,20 @@ function Ground({ materials: m }: { materials: Materials }) {
 }
 export function ComplexEnvironment({
   materials: m,
-  evening = false,
+  timeOfDay = 'day',
   lowQuality,
 }: {
   materials: Materials;
-  evening?: boolean;
+  timeOfDay?: import('./lighting').TimeOfDay;
   lowQuality: boolean;
 }) {
   const parts = useMemo(() => {
     const metal: Part[] = [],
       stone: Part[] = [],
       curbs: Part[] = [],
-      paint: Part[] = [];
+      paint: Part[] = [],
+      lamps: Part[] = [],
+      grates: Part[] = [];
     const add = (a: Part[], p: V3, s: V3, r?: V3) => a.push({ position: p, size: s, rotation: r });
     const fence = (a: [number, number], b: [number, number]) => {
       const dx = b[0] - a[0],
@@ -101,8 +104,8 @@ export function ComplexEnvironment({
     fence([18.4, 55], [26.2, 55]);
     fence([33.8, 55], [42, 55]);
     // Marked parking bays and traffic guides.
-    for (let z = -23; z < 44; z += 5) {
-      add(paint, [22, 0.13, z], [5.1, 0.018, 0.085]);
+    for (let z = -23; z <= 42; z += 2.5) {
+      add(paint, [22.12, parkingLevel + 0.004, Math.min(z, 41.56)], [4.98, 0.006, 0.078]);
     }
     for (const [x, from, to] of [
       [19.5, -49, 41.6],
@@ -114,17 +117,32 @@ export function ComplexEnvironment({
       for (let i = 0; i < count; i++)
         add(curbs, [x, 0.088, from + (i + 0.5) * length], [0.18, 0.21, length - 0.015]);
     }
-    for (let z = -42; z < 40; z += 9) add(paint, [30, 0.08, z], [0.12, 0.015, 3.8]);
-    for (let i = 0; i < 22; i++) add(paint, [19.88 + i * 0.78, 0.085, 43], [0.43, 0.02, 2.55]);
-    for (let x = -75; x < 40; x += 9) add(paint, [x, 0.12, 60], [3.5, 0.015, 0.12]);
+    // Drain grates sit flush in the parking and sidewalk gutters.
+    for (const x of [19.81, 36.68])
+      for (const z of [-23, -8, 7, 22, 37]) {
+        add(grates, [x, parkingLevel + 0.004, z], [0.4, 0.009, 0.83]);
+        for (let i = -6; i <= 6; i++)
+          add(metal, [x, parkingLevel + 0.012, z + i * 0.06], [0.38, 0.012, 0.029]);
+        for (const side of [-1, 1])
+          add(metal, [x + side * 0.18, parkingLevel + 0.012, z], [0.029, 0.012, 0.83]);
+      }
+    for (let z = -42; z < 40; z += 9) add(paint, [30, parkingLevel + 0.004, z], [0.12, 0.006, 3.8]);
+    for (let i = 0; i < 22; i++)
+      add(paint, [19.88 + i * 0.78, parkingLevel + 0.004, 43], [0.43, 0.006, 2.55]);
+    for (let x = -75; x < 40; x += 9) add(paint, [x, 0.064, 60], [3.5, 0.006, 0.12]);
     for (const x of [-55, -25, 6, 37])
       for (const z of [-43, 35]) {
         add(metal, [x, 2.6, z], [0.12, 5.2, 0.12]);
         add(metal, [x + 0.55, 5.18, z], [1.2, 0.09, 0.12]);
-        add(paint, [x + 1, 5.11, z], [0.45, 0.08, 0.25]);
+        add(lamps, [x + 1, 5.11, z], [0.45, 0.08, 0.25]);
       }
     // Checkpoint stone piers, open metal gate leaves and pedestrian turnstile.
-    for (const x of [26.1, 33.9]) add(stone, [x, 1.5, 55], [0.65, 3, 0.65]);
+    for (const x of [26.1, 33.9]) {
+      add(stone, [x, 1.5, 55], [0.65, 3, 0.65]);
+      add(metal, [x, 0.25, 55], [0.73, 0.42, 0.73]);
+      add(metal, [x, 2.58, 55.34], [0.22, 0.46, 0.084]);
+      add(metal, [x, 2.93, 55], [0.76, 0.09, 0.75]);
+    }
     for (const side of [-1, 1]) {
       const hinge = 30 + side * 3.7,
         theta = -side * 0.8;
@@ -141,11 +159,12 @@ export function ComplexEnvironment({
     }
     for (const x of [15.6, 18.3]) add(metal, [x, 1.2, 55], [0.13, 2.4, 0.13]);
     add(metal, [16.95, 2.35, 55], [2.8, 0.12, 0.12]);
-    return { metal, stone, curbs, paint };
+    return { metal, stone, curbs, paint, lamps, grates };
   }, []);
   return (
     <group>
       <Ground materials={m} />
+      <Neighborhood materials={m} timeOfDay={timeOfDay} />
       <LawnBlades lowQuality={lowQuality} />
       {site.contextBlocks.map((block) => (
         <group key={block.id} position={block.position} scale={block.scale}>
@@ -155,7 +174,6 @@ export function ComplexEnvironment({
             onFloor={ignore}
             onHover={ignore}
             interactive={false}
-            evening={evening}
             blockId={block.id}
           />
         </group>
@@ -164,7 +182,17 @@ export function ComplexEnvironment({
         <Batch
           key={key}
           parts={parts[key]}
-          material={key === 'paint' ? m.porcelain : key === 'curbs' ? m.castStone : m[key]}
+          material={
+            key === 'grates'
+              ? m.tyre
+              : key === 'paint'
+                ? m.roadPaint
+                : key === 'lamps'
+                  ? m.lamp
+                  : key === 'curbs' || key === 'stone'
+                    ? m.castStone
+                    : m[key]
+          }
           shadow={key !== 'paint'}
         />
       ))}
@@ -184,6 +212,9 @@ export function ComplexEnvironment({
         />
         <Solid position={[-2.5, 0.6, 1.5]} size={[0.13, 1.2, 0.22]} material={m.metal} />
       </group>
+      <Solid position={[22.1, 1.66, 54.07]} size={[3.4, 1.37, 0.032]} material={m.facadeGlass} />
+      <Solid position={[22.1, 0.91, 54.03]} size={[3.7, 0.105, 0.41]} material={m.castStone} />
+      <Solid position={[22.1, 2.91, 54.17]} size={[4.82, 0.074, 0.084]} material={m.bronze} />
       <Solid position={[30, 3.1, 54.99]} size={[8.35, 0.43, 0.19]} material={m.metal} />
       <WallSign
         text="ASTER RESIDENCES"
@@ -202,35 +233,8 @@ export function ComplexEnvironment({
         height={0.39}
         materials={m}
       />
-      {site.cars.map((car, i) => (
-        <Car
-          key={i}
-          position={[car.x, 0.1, car.z]}
-          rotation={Math.PI / 2}
-          color={car.color}
-          materials={m}
-        />
-      ))}
-      {site.residents.map((p, i) =>
-        i < 4 ? (
-          <ImportedResident
-            key={i}
-            model={i === 1 ? 'leo' : i === 3 ? 'sage' : 'daniel'}
-            position={[p.x, 0.12, p.z]}
-            angle={p.angle}
-          />
-        ) : (
-          <Resident
-            key={i}
-            position={[p.x, 0.12, p.z]}
-            angle={p.angle}
-            coat={p.coat}
-            scale={p.scale}
-            variant={i}
-            materials={m}
-          />
-        ),
-      )}
+      <ParkedCars materials={m} />
+      <Residents />
     </group>
   );
 }

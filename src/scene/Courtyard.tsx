@@ -1,20 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
-import {
-  CanvasTexture,
-  Color,
-  CylinderGeometry,
-  DoubleSide,
-  Euler,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  Quaternion,
-  SRGBColorSpace,
-  Vector3,
-} from 'three';
+import { InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Batch, Solid, type Part, type V3 } from './geometry';
 import type { Materials } from './materials';
 import { PlantingBeds } from './PlantingBeds';
@@ -33,49 +19,14 @@ import { ReflectingPool } from './ReflectingPool';
 import { FlowerBeds } from './FlowerBeds';
 import { LawnIslands } from './LawnIslands';
 
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-}
-function leafTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 128;
-  const x = c.getContext('2d')!;
-  const gradient = x.createLinearGradient(8, 50, 60, 90);
-  gradient.addColorStop(0, '#ecf1c8');
-  gradient.addColorStop(0.45, '#b6c48c');
-  gradient.addColorStop(1, '#6b864e');
-  x.fillStyle = gradient;
-  x.beginPath();
-  x.moveTo(32, 4);
-  x.bezierCurveTo(64, 42, 65, 76, 32, 121);
-  x.bezierCurveTo(1, 80, 1, 40, 32, 4);
-  x.fill();
-  x.strokeStyle = '#e0e5ae';
-  x.lineWidth = 1;
-  x.beginPath();
-  x.moveTo(32, 6);
-  x.lineTo(32, 124);
-  x.stroke();
-  x.strokeStyle = '#8eaa65';
-  x.lineWidth = 0.8;
-  for (let y = 20; y < 105; y += 12) {
-    x.beginPath();
-    x.moveTo(32, y + 11);
-    x.lineTo(12, y - 1);
-    x.moveTo(32, y + 11);
-    x.lineTo(52, y - 1);
-    x.stroke();
-  }
-  const texture = new CanvasTexture(c);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-type Plant = { p: V3; h: number; r: number; red?: boolean; imported?: boolean; lush?: boolean };
+import { perimeterTrees } from '../data/site';
+import { shapePlants, twigMaterial, type Plant } from './treeCanopy';
 const trees: Plant[] = [
+  { p: [-45, 0, -16], h: 8.4, r: 3.2, red: true, lush: true },
+  { p: [-19, 0, -11], h: 8, r: 3.1, lush: true },
+  { p: [-20, 0, 16.8], h: 8.2, r: 3.1, lush: true },
+  { p: [-15.9, 0, 22], h: 7.9, r: 2.7, lush: true },
+  { p: [11.6, 0, 44], h: 7.5, r: 2.9, lush: true },
   { p: [-30, 0, 20], h: 6.3, r: 2.4, imported: true },
   { p: [-33.3, 0, 10.2], h: 7.2, r: 2.7, imported: true },
   { p: [-24, 0, -6.5], h: 6.8, r: 2.8 },
@@ -110,116 +61,69 @@ const trees: Plant[] = [
 const importedTrees: TreePlacement[] = trees
   .filter((t) => t.imported)
   .map((t, i) => ({ p: t.p, h: t.h, angle: i * 2.399 }));
+export const treeContacts = [...trees, ...perimeterTrees]
+  .filter((t) => t.p[1] < 0.1)
+  .map(({ p: [x, , z], r }) => [x, z, r * 1.92, r * 1.86] as [number, number, number, number]);
 // Low planting forms use individual leaves as well; the downloaded shrub adds botanical variation.
-const understory: Plant[] = plantingBeds.flatMap((bed, index) =>
-  Array.from({ length: Math.ceil(bed.width / 1.7) }, (_, i) => ({
-    p: [bed.x - bed.width / 2 + 0.45 + i * 1.65, 0.16, bed.z + (i % 2 ? 0.15 : -0.15)],
-    h: 0.48 + ((i + index) % 4) * 0.11,
-    r: 0.34 + (i % 3) * 0.06,
+const understory: Plant[] = [
+  ...Array.from({ length: 23 }, (_, i) => ({
+    p: [-10.3 + i * 0.53, 47.51, 11.68] as V3,
+    r: 0.47,
+    h: 0.86 + 0.3 * Math.sin(i * 1.2),
+    lush: true,
   })),
-);
+  ...Array.from({ length: 35 }, (_, i) => ({
+    p: [8.9, 47.6, -10.15 + i * 0.59] as V3,
+    r: 0.48,
+    h: 1.07 + 0.27 * Math.cos(i * 0.72),
+    lush: true,
+  })),
+  ...entrancePlanters.flatMap(([x, y, z]) =>
+    Array.from({ length: 9 }, (_, i) => ({
+      p: [x - 0.93 + i * 0.23, y, z + 0.19 * Math.cos(i * 2.4)] as V3,
+      r: 0.25,
+      h: 0.31 + 0.13 * Math.sin(i * 1.8),
+      lush: true,
+    })),
+  ),
+  ...Array.from({ length: 21 }, (_, i) => ({
+    p: [-45.4 + Math.cos(i * 2.4), 0.035, -7 + i * 0.48] as V3,
+    r: 0.76,
+    h: 0.9 + 0.45 * Math.cos(i * 1.6),
+    lush: true,
+  })),
+  ...Array.from({ length: 19 }, (_, i) => ({
+    p: [-21.4 + Math.cos(i * 2.4), 0.035, 5 + i * 0.78] as V3,
+    r: 0.86,
+    h: 1 + 0.39 * Math.sin(i * 0.8),
+    lush: true,
+  })),
+  ...Array.from({ length: 17 }, (_, i) => ({
+    p: [-41 + i * 0.6, 0.035, -14.6] as V3,
+    r: 0.75,
+    h: 1.15 + 0.31 * Math.cos(i * 0.8),
+    lush: true,
+  })),
+  ...plantingBeds.flatMap((bed, index) =>
+    Array.from({ length: Math.ceil(bed.width / 1.7) }, (_, i) => ({
+      p: [bed.x - bed.width / 2 + 0.45 + i * 1.65, 0.16, bed.z + (i % 2 ? 0.15 : -0.15)] as V3,
+      h: 0.48 + ((i + index) % 4) * 0.11,
+      r: 0.34 + (i % 3) * 0.06,
+    })),
+  ),
+];
 function Foliage({ lowQuality }: { lowQuality: boolean }) {
   const leaves = useRef<InstancedMesh>(null),
     branches = useRef<InstancedMesh>(null);
-  const data = useMemo(() => {
-    const random = rng(8635),
-      l: { matrix: Matrix4; color: Color }[] = [],
-      b: Matrix4[] = [];
-    const addBranch = (a: Vector3, end: Vector3, r: number) => {
-      const q = new Quaternion().setFromUnitVectors(
-        new Vector3(0, 1, 0),
-        end.clone().sub(a).normalize(),
-      );
-      b.push(
-        new Matrix4().compose(
-          a.clone().add(end).multiplyScalar(0.5),
-          q,
-          new Vector3(r, a.distanceTo(end), r),
-        ),
-      );
-    };
-    [...trees.filter((t) => !t.imported), ...understory].forEach((tree, ti) => {
-      const origin = new Vector3(...tree.p),
-        top = origin.clone().add(new Vector3(0, tree.h * 0.78, 0));
-      const crowns: Vector3[] = [];
-      addBranch(origin, top, tree.h * 0.026);
-      for (let j = 0; j < 11; j++) {
-        const angle = j * 2.399 + ti,
-          from = origin.clone().add(new Vector3(0, tree.h * (0.25 + j * 0.035), 0));
-        const end = origin
-          .clone()
-          .add(
-            new Vector3(
-              Math.cos(angle) * tree.r * 0.79,
-              tree.h * (0.59 + random() * 0.22),
-              Math.sin(angle) * tree.r * 0.79,
-            ),
-          );
-        addBranch(from, end, tree.h * 0.009);
-        const twig = end
-          .clone()
-          .add(
-            new Vector3(
-              Math.cos(angle + 0.6) * tree.r * 0.16,
-              tree.h * 0.08,
-              Math.sin(angle + 0.6) * tree.r * 0.16,
-            ),
-          );
-        addBranch(end, twig, tree.h * 0.003);
-        crowns.push(twig);
-      }
-      const count =
-        tree.h < 1.5 ? (lowQuality ? 80 : 160) : tree.h < 3 ? 480 : lowQuality ? 1100 : 2600;
-      for (let j = 0; j < count; j++) {
-        const theta = random() * Math.PI * 2,
-          cos = 2 * random() - 1,
-          sin = Math.sqrt(1 - cos * cos),
-          radius = Math.cbrt(random());
-        // Overlapping branch-end clusters leave an irregular silhouette and gaps through the crown.
-        const lobe = crowns[j % crowns.length];
-        const pos = lobe
-          .clone()
-          .add(
-            new Vector3(
-              Math.cos(theta) * sin * tree.r * 0.48 * radius,
-              cos * tree.h * 0.19 * radius,
-              Math.sin(theta) * sin * tree.r * 0.48 * radius,
-            ),
-          );
-        const q = new Quaternion().setFromEuler(
-          new Euler(random() * Math.PI, random() * Math.PI * 2, random() * Math.PI),
-        );
-        const size =
-          tree.h < 1.5
-            ? 0.08 + random() * 0.05
-            : tree.h < 3
-              ? 0.13
-              : (lowQuality ? 0.17 : 0.13) + random() * 0.09;
-        const color = new Color().setHSL(
-          tree.red ? 0.975 + random() * 0.025 : 0.22 + (ti % 4) * 0.013 + random() * 0.022,
-          tree.red ? 0.4 : 0.34 + random() * 0.18,
-          tree.red ? 0.16 + random() * 0.07 : 0.2 + random() * 0.13,
-        );
-        const leafSize = tree.lush ? size * 1.29 : size;
-        l.push({
-          matrix: new Matrix4().compose(pos, q, new Vector3(leafSize, leafSize * 1.65, 1)),
-          color,
-        });
-      }
-    });
-    return { l, b };
-  }, [lowQuality]);
-  const material = useMemo(
+  const data = useMemo(
     () =>
-      new MeshStandardMaterial({
-        map: leafTexture(),
-        alphaTest: 0.45,
-        side: DoubleSide,
-        roughness: 0.88,
-        metalness: 0,
-      }),
-    [],
+      shapePlants(
+        [...trees.filter((t) => !t.imported), ...perimeterTrees, ...understory],
+        lowQuality,
+      ),
+    [lowQuality],
   );
+  const material = useMemo(twigMaterial, []);
   useEffect(
     () => () => {
       material.map?.dispose();
@@ -229,11 +133,11 @@ function Foliage({ lowQuality }: { lowQuality: boolean }) {
   );
   useLayoutEffect(() => {
     if (!leaves.current || !branches.current) return;
-    data.l.forEach((v, i) => {
+    data.leaves.forEach((v, i) => {
       leaves.current!.setMatrixAt(i, v.matrix);
       leaves.current!.setColorAt(i, v.color);
     });
-    data.b.forEach((v, i) => branches.current!.setMatrixAt(i, v));
+    data.branches.forEach((v, i) => branches.current!.setMatrixAt(i, v));
     leaves.current.instanceMatrix.needsUpdate = true;
     leaves.current.instanceColor!.needsUpdate = true;
     branches.current.instanceMatrix.needsUpdate = true;
@@ -242,13 +146,13 @@ function Foliage({ lowQuality }: { lowQuality: boolean }) {
   }, [data]);
   return (
     <>
-      <instancedMesh ref={branches} args={[undefined, undefined, data.b.length]} castShadow>
-        <cylinderGeometry args={[0.56, 1, 1, 7]} />
+      <instancedMesh ref={branches} args={[undefined, undefined, data.branches.length]} castShadow>
+        <cylinderGeometry args={[0.69, 1, 1, 7]} />
         <meshStandardMaterial color="#635345" roughness={0.94} />
       </instancedMesh>
       <instancedMesh
         ref={leaves}
-        args={[undefined, material, data.l.length]}
+        args={[undefined, material, data.leaves.length]}
         castShadow={!lowQuality}
         receiveShadow
       >
@@ -374,11 +278,11 @@ export function PavedSurface({
 export function Courtyard({
   materials: m,
   lowQuality,
-  evening = false,
+  timeOfDay = 'day',
 }: {
   materials: Materials;
   lowQuality: boolean;
-  evening?: boolean;
+  timeOfDay?: import('./lighting').TimeOfDay;
 }) {
   const parts = useMemo(() => {
     const stone: Part[] = [],
@@ -394,7 +298,12 @@ export function Courtyard({
     for (const dz of [-3.8, 3.8]) {
       add(metal, [pergola.x, 3.35, pergola.z + dz], [9.8, 0.16, 0.16]);
       const z = pergola.z + dz * 0.68;
-      add(wood, [pergola.x, 0.59, z], [5.6, 0.12, 0.73]);
+      for (let i = 0; i < 6; i++)
+        add(wood, [pergola.x, 0.59, z + (i - 2.5) * 0.123], [5.6, 0.12, 0.11]);
+      for (const dx of [-2, 2])
+        add(metal, [pergola.x + dx, 0.84, z + dz * 0.091], [0.089, 0.65, 0.066]);
+      for (let i = 0; i < 3; i++)
+        add(wood, [pergola.x, 0.787 + i * 0.132, z + dz * 0.099], [5.6, 0.116, 0.082]);
       for (const dx of [-2, 2]) add(metal, [pergola.x + dx, 0.32, z], [0.15, 0.48, 0.58]);
     }
     // Bollard lighting and an entrance step with tactile strips.
@@ -409,7 +318,7 @@ export function Courtyard({
   }, []);
   return (
     <group>
-      <LandscapeGround timeOfDay={evening ? 'evening' : 'day'} />
+      <LandscapeGround timeOfDay={timeOfDay} />
       <CourtyardWalks materials={m} />
       <CourtyardFurniture materials={m} />
       <ReflectingPool materials={m} />

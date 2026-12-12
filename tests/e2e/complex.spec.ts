@@ -11,6 +11,39 @@ test('complex, playground and arrival views keep apartment selection usable', as
     page.getByRole('button', { name: 'Explore The Sky Terrace', exact: true }),
   ).toBeVisible();
   await expect(page.locator('canvas')).toHaveAttribute('data-reflection', 'courtyard');
+  await expect(page.locator('.scene-poster')).toHaveCount(0);
+  // A program-link regression left the room geometry visible through missing
+  // cladding. A successful raycast alone cannot distinguish that from a tower.
+  const hero = await page.locator('canvas').screenshot();
+  const stoneFraction = await page.evaluate(
+    async (src) => {
+      const frame = new Image();
+      frame.src = src;
+      await frame.decode();
+      const sample = document.createElement('canvas');
+      sample.width = sample.height = 96;
+      const ctx = sample.getContext('2d')!;
+      ctx.drawImage(
+        frame,
+        frame.width * 0.43,
+        frame.height * 0.22,
+        frame.width * 0.16,
+        frame.height * 0.42,
+        0,
+        0,
+        96,
+        96,
+      );
+      const pixels = ctx.getImageData(0, 0, 96, 96).data;
+      let warmStone = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 130 && pixels[i] - pixels[i + 2] > 13) warmStone++;
+      }
+      return warmStone / (96 * 96);
+    },
+    'data:image/png;base64,' + hero.toString('base64'),
+  );
+  expect(stoneFraction).toBeGreaterThan(0.08);
   for (const preset of ['overview', 'playground', 'gate', 'building'] as const) {
     const button = page.getByRole('button', { name: `View ${preset}`, exact: true });
     await button.click();
@@ -38,15 +71,19 @@ test('complex, playground and arrival views keep apartment selection usable', as
   await expect(page.getByTestId('unit-card')).toContainText('F03-U02');
   expect(errors).toEqual([]);
 });
-test('complex camera controls remain reachable on a mobile viewport', async ({ browser }) => {
+test('complex camera controls remain reachable on a mobile viewport', async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({
+    baseURL,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('/');
   await expect(
     page.getByRole('button', { name: 'Explore The Sky Terrace', exact: true }),
   ).toBeVisible();

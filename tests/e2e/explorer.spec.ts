@@ -107,15 +107,19 @@ test('all 48 cards, rapid switches, URL and plans stay synchronized', async ({ p
   }
   expect(errors).toEqual([]);
 });
-test('mobile touch viewport and keyboard work with reduced motion', async ({ browser }) => {
+test('mobile touch viewport and keyboard work with reduced motion', async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({
+    baseURL,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:5173');
+  await page.goto('/');
   await expect(
     page.getByRole('button', { name: 'Explore The Sky Terrace', exact: true }),
   ).toBeVisible();

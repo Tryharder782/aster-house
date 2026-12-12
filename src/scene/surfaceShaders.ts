@@ -7,7 +7,10 @@ export function setSurfaceProjection(
   metresPerTile: number,
   joints = false,
 ) {
+  const glow = { value: 0 };
+  material.userData.glow = glow;
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGlow = glow;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCladdingWorld;')
       .replace(
@@ -22,7 +25,10 @@ export function setSurfaceProjection(
       `,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCladdingWorld;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vCladdingWorld; uniform float uGlow;',
+      )
       .replace(
         '#include <map_fragment>',
         `
@@ -33,6 +39,14 @@ export function setSurfaceProjection(
         ${
           joints
             ? `
+        // Reflected wash from the continuous cornice and podium strips.
+        float ledge = smoothstep(.65,1.,1.-face.y);
+        float facadeHeight = vCladdingWorld.y;
+        float crown = abs(facadeHeight-46.56);
+        float kick = abs(facadeHeight-3.64);
+        float archLight = .9*exp(-crown*2.6)+.78*exp(-kick*1.9);
+        float wallWash = .62*exp(-facadeHeight*.19)*pow(abs(cos(wallPlane.x*.832)),8.);
+        totalEmissiveRadiance+=uGlow*diffuseColor.rgb*vec3(1.,.44,.14)*ledge*(archLight+wallWash);
         vec2 panel = wallPlane / vec2(1.38, .59);
         panel.x += mod(floor(panel.y), 2.0) * .5;
         vec2 panelId = floor(panel);
@@ -69,6 +83,7 @@ export function setSurfaceProjection(
 }
 
 export function setWindowFresnel(material: MeshPhysicalMaterial, localProbe?: { value: number }) {
+  if (localProbe) material.userData.courtyardMap = { value: null };
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -80,6 +95,7 @@ export function setWindowFresnel(material: MeshPhysicalMaterial, localProbe?: { 
     );
     if (!localProbe) return;
     shader.uniforms.useCourtyardProbe = localProbe;
+    shader.uniforms.courtyardMap = material.userData.courtyardMap;
     shader.uniforms.courtyardProbeOrigin = { value: reflectionOrigin };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWindowWorld;')
@@ -100,6 +116,7 @@ export function setWindowFresnel(material: MeshPhysicalMaterial, localProbe?: { 
         `
         #include <common>
         uniform float useCourtyardProbe;
+        uniform sampler2D courtyardMap;
         uniform vec3 courtyardProbeOrigin;
         varying vec3 vWindowWorld;
         vec3 projectedCourtyardRay(vec3 ray) {
@@ -118,8 +135,14 @@ export function setWindowFresnel(material: MeshPhysicalMaterial, localProbe?: { 
         '#include <envmap_physical_pars_fragment>',
         ShaderChunk.envmap_physical_pars_fragment.replace(
           'vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );',
-          `if (useCourtyardProbe > .5) reflectVec = projectedCourtyardRay(reflectVec);
-           vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );`,
+          `vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );
+           if (useCourtyardProbe > .5) {
+             vec3 dir=projectedCourtyardRay(reflectVec);
+             vec2 probeUV=vec2(.5+atan(dir.z,dir.x)*.15915494,.5+asin(clamp(dir.y,-1.,1.))*.31830989);
+             // Square-root packing preserves dim foliage and bright clouds in one WebP.
+             vec3 probe=texture2D(courtyardMap,probeUV).rgb;
+             envMapColor.rgb=2.*probe*probe*vec3(1.55,1.82,2.03);
+           }`,
         ),
       );
   };

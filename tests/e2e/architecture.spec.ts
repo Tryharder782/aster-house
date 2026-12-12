@@ -20,7 +20,7 @@ test('architectural views expose garden, entrance and roof with working selectio
     await page.screenshot({ path: `artifacts/screenshots/${name}-desktop.png`, fullPage: true });
     const style = await page.addStyleTag({
       content:
-        '.scene-marker-anchor,.scene-heading,.breadcrumbs,.floor-selector,.scene-toolbar,.scene-footer,.skip-intro,.scene-views{visibility:hidden!important}',
+        'body *, .scene-canvas-host::after {visibility:hidden!important} canvas {visibility:visible!important}',
     });
     await page.locator('canvas').screenshot({
       path: `artifacts/screenshots/amenity-${name === 'entry' ? 'fitness' : 'courtyard'}.png`,
@@ -46,7 +46,7 @@ test('architectural views expose garden, entrance and roof with working selectio
   ).toBeVisible();
   const style = await page.addStyleTag({
     content:
-      '.scene-marker-anchor,.scene-heading,.breadcrumbs,.floor-selector,.scene-toolbar,.scene-footer,.skip-intro,.scene-views{visibility:hidden!important}',
+      'body *, .scene-canvas-host::after {visibility:hidden!important} canvas {visibility:visible!important}',
   });
   await page.locator('canvas').screenshot({ path: 'artifacts/screenshots/amenity-terrace.png' });
   await style.evaluate((s) => s.parentNode?.removeChild(s));

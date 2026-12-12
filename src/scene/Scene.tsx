@@ -1,5 +1,6 @@
 import {
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,9 +9,11 @@ import {
   type RefObject,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, OrbitControls } from '@react-three/drei';
+import { SceneCamera, type Direction, type CameraPreset, type Mode } from './SceneCamera';
+import { WalkPad, walkInput } from './Walk';
+import { walkStops } from './walkRoute';
 import { ComplexEnvironment } from './ComplexEnvironment';
-import { SkyBackdrop } from './SkyBackdrop';
+import { Daylight } from './SkyBackdrop';
 import { FixtureLighting } from './FixtureLighting';
 import { interiorLighting, lighting, type TimeOfDay } from './lighting';
 import { CourtyardReflection } from './CourtyardReflection';
@@ -19,8 +22,15 @@ import { useMaterials, type Materials } from './materials';
 import { BuildingModel } from './BuildingModel';
 import { Courtyard } from './Courtyard';
 import { ApartmentInterior } from './ApartmentInterior';
-import { Object3D, Vector3, Shape, ExtrudeGeometry } from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import {
+  MeshBasicMaterial,
+  type DirectionalLight,
+  Object3D,
+  type Group,
+  Vector3,
+  Shape,
+  ExtrudeGeometry,
+} from 'three';
 import {
   amenities,
   building,
@@ -45,17 +55,10 @@ type Props = {
   lowQuality: boolean;
   reducedMotion: boolean;
   cameraCommand: number;
+  autoIntro: boolean;
   onLost: () => void;
   onReady: () => void;
 };
-type CameraPreset =
-  | 'overview'
-  | 'building'
-  | 'garden'
-  | 'entry'
-  | 'terrace'
-  | 'playground'
-  | 'gate';
 const stone = '#d4ccbb',
   slab = '#ebe6db',
   green = '#0b2a28';
@@ -122,7 +125,7 @@ function Apartment({
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={(e) => {
           e.stopPropagation();
-          if (eligible) onSelect(unit.id);
+          if (eligible && e.delta <= 4) onSelect(unit.id);
         }}
         onPointerOver={() => {
           if (eligible) document.body.style.cursor = 'pointer';
@@ -146,10 +149,28 @@ function IsolatedFloor({
   eligible,
   onUnit,
   materials,
-}: Pick<Props, 'view' | 'eligible' | 'onUnit'> & { materials: Materials }) {
+  reducedMotion,
+  sun,
+}: Pick<Props, 'view' | 'eligible' | 'onUnit' | 'reducedMotion'> & {
+  materials: Materials;
+  sun: RefObject<DirectionalLight | null>;
+}) {
   const f = floorById[view.floorId!];
+  const layer = useRef<Group>(null),
+    { invalidate } = useThree();
+  useLayoutEffect(() => {
+    layer.current!.scale.y = reducedMotion ? 1 : 0.08;
+    invalidate();
+  }, [f, reducedMotion, invalidate]);
+  useFrame((_, dt) => {
+    const group = layer.current;
+    if (!group || group.scale.y >= 1) return;
+    group.scale.y = Math.min(1, group.scale.y + Math.min(dt, 0.055) * 2.1);
+    if (sun.current) sun.current.shadow.needsUpdate = true;
+    invalidate();
+  });
   return (
-    <group position={[0, f.elevation, 0]}>
+    <group ref={layer} position={[0, f.elevation, 0]}>
       <Box position={[0, -0.12, 0]} size={[23.5, 0.35, 27.5]} color={slab} receiveShadow />
       <Box position={[0, 0.06, 0]} size={[1.8, 0.15, 25.8]} color="#b6b9a8" />
       <Solid position={[-4.3, 0.08, 2]} size={[6.6, 0.18, 3.8]} material={materials.stone} />
@@ -194,122 +215,6 @@ function IsolatedFloor({
     </group>
   );
 }
-function Camera({
-  view,
-  reducedMotion,
-  cameraCommand,
-  onReady,
-  preset,
-}: Pick<Props, 'view' | 'reducedMotion' | 'cameraCommand' | 'onReady'> & { preset: CameraPreset }) {
-  const controls = useRef<OrbitControlsImpl>(null),
-    { camera, invalidate, size } = useThree();
-  const flight = useRef<{
-    start: Vector3;
-    from: Vector3;
-    target: Vector3;
-    to: Vector3;
-    elapsed: number;
-    active: boolean;
-  } | null>(null);
-  useEffect(() => {
-    if (!controls.current) return;
-    const target = view.floorId
-      ? new Vector3(0, floorById[view.floorId].elevation, 0)
-      : preset === 'playground'
-        ? new Vector3(-41.3, 1.25, 14)
-        : preset === 'gate'
-          ? new Vector3(18.2, 2.3, 46.5)
-          : preset === 'garden'
-            ? new Vector3(-35.4, 1.35, 0.8)
-            : preset === 'entry'
-              ? new Vector3(-1, 2, 17.4)
-              : preset === 'terrace'
-                ? new Vector3(-5, 48, 2)
-                : preset === 'building'
-                  ? new Vector3(0, 22, 0)
-                  : new Vector3(-22, 10, 6.5);
-    const delta = camera.position.clone().sub(controls.current.target);
-    const angle = !view.floorId && preset === 'overview' ? 0.57 : Math.atan2(delta.x, delta.z);
-    const framing = Math.max(1, (view.floorId ? 1.25 : 0.95) / (size.width / size.height));
-    const radius = (view.floorId ? 34 : preset === 'overview' ? 166 : 105) * framing;
-    let to = target
-      .clone()
-      .add(
-        new Vector3(
-          Math.sin(angle) * radius,
-          (view.floorId ? 32 : preset === 'overview' ? 98 : 41) * framing,
-          Math.cos(angle) * radius,
-        ),
-      );
-    if (!view.floorId) {
-      const closeFraming = Math.max(1, 0.9 / (size.width / size.height));
-      if (preset === 'garden')
-        to = target.clone().add(new Vector3(13.8, 5.8, 12.5).multiplyScalar(closeFraming));
-      if (preset === 'entry')
-        to = target.clone().add(new Vector3(2.4, 1.25, 23.5).multiplyScalar(closeFraming));
-      if (preset === 'terrace')
-        to = target.clone().add(new Vector3(17, 13, 21).multiplyScalar(closeFraming));
-      if (preset === 'playground')
-        to = target.clone().add(new Vector3(-6.8, 3.4, -19.5).multiplyScalar(closeFraming));
-      if (preset === 'gate')
-        to = target.clone().add(new Vector3(10.5, 9, 26).multiplyScalar(closeFraming));
-    }
-    flight.current = {
-      start: camera.position.clone(),
-      from: controls.current.target.clone(),
-      target,
-      to,
-      elapsed: 0,
-      active: !reducedMotion,
-    };
-    if (reducedMotion) {
-      camera.position.copy(to);
-      controls.current.target.copy(target);
-      controls.current.update();
-    }
-    invalidate();
-  }, [
-    view.floorId,
-    reducedMotion,
-    cameraCommand,
-    camera,
-    invalidate,
-    size.width,
-    size.height,
-    preset,
-  ]);
-  useEffect(() => {
-    onReady();
-  }, [onReady]);
-  useFrame((_, dt) => {
-    const f = flight.current;
-    if (!f?.active || !controls.current) return;
-    f.elapsed += dt;
-    const t = Math.min(f.elapsed / 0.85, 1),
-      ease = 1 - (1 - t) ** 3;
-    camera.position.lerpVectors(f.start, f.to, ease);
-    controls.current.target.lerpVectors(f.from, f.target, ease);
-    controls.current.update();
-    if (t === 1) f.active = false;
-    else invalidate();
-  });
-  return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      enablePan={false}
-      enableDamping
-      dampingFactor={0.12}
-      minDistance={view.floorId ? 25 : 9}
-      maxDistance={view.floorId ? 180 : 350}
-      minPolarAngle={0.25}
-      maxPolarAngle={Math.PI / 2.025}
-      onStart={() => {
-        if (flight.current) flight.current.active = false;
-      }}
-    />
-  );
-}
 type Marker = {
   id: string;
   position: [number, number, number];
@@ -331,8 +236,10 @@ function ProjectedMarkers({ markers, elements }: OverlayProps) {
       point.copy(marker.vector).project(camera);
       const inView =
         point.z >= -1 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1;
+      const x = Math.max(23, Math.min(size.width - 23, (point.x + 1) * size.width * 0.5));
+      const y = Math.max(23, Math.min(size.height - 23, (1 - point.y) * size.height * 0.5));
       element.style.visibility = inView ? 'visible' : 'hidden';
-      const transform = `translate3d(${(((point.x + 1) * size.width) / 2).toFixed(1)}px,${(((-point.y + 1) * size.height) / 2).toFixed(1)}px,0) translate(-50%,-50%)`;
+      const transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
       if (element.style.transform !== transform) element.style.transform = transform;
     }
   });
@@ -342,13 +249,31 @@ function World(
   props: Props &
     OverlayProps & {
       onHover: (id: string | null) => void;
+      direction: Direction;
       preset: CameraPreset;
       timeOfDay: TimeOfDay;
     },
 ) {
-  const { gl, invalidate } = useThree();
+  const { gl, invalidate, scene, camera } = useThree();
+  const sun = useRef<DirectionalLight>(null);
+  const prepared = useRef(false);
+  useFrame(() => {
+    if (props.view.floorId || prepared.current) return;
+    prepared.current = true;
+    // Establish shadow textures before prelinking the physically based shaders.
+    const depth = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const prior = scene.overrideMaterial;
+    scene.overrideMaterial = depth;
+    try {
+      gl.render(scene, camera);
+    } finally {
+      scene.overrideMaterial = prior;
+      depth.dispose();
+    }
+    void gl.compileAsync(scene, camera).then(() => invalidate());
+  }, -2);
   const evening = !props.view.floorId && props.timeOfDay === 'evening';
-  const palette = props.view.floorId ? interiorLighting : lighting[evening ? 'evening' : 'day'];
+  const palette = props.view.floorId ? interiorLighting : lighting[props.timeOfDay];
   const materials = useMaterials(evening);
   useLayoutEffect(() => {
     gl.toneMappingExposure = palette.exposure;
@@ -356,34 +281,40 @@ function World(
   }, [gl, palette.exposure, invalidate]);
   const sunTarget = useMemo(() => {
     const target = new Object3D();
-    const focus: [number, number, number] = props.view.floorId
-      ? [0, floorById[props.view.floorId].elevation, 0]
-      : props.preset === 'playground'
-        ? [-42, 0, 14]
-        : props.preset === 'gate'
-          ? [26, 0, 51]
-          : props.preset === 'garden'
-            ? [-27, 0, 3]
-            : props.preset === 'entry'
-              ? [0, 0, 16]
-              : props.preset === 'terrace'
-                ? [-5, 47, 2]
-                : props.preset === 'building'
-                  ? [0, 18, 0]
-                  : [-22, 10, 3];
+    const focus: [number, number, number] =
+      props.direction.mode === 'walk'
+        ? [-13, 0, 20]
+        : props.view.floorId
+          ? [0, floorById[props.view.floorId].elevation, 0]
+          : props.preset === 'playground'
+            ? [-42, 0, 14]
+            : props.preset === 'gate'
+              ? [26, 0, 51]
+              : props.preset === 'garden'
+                ? [-27, 0, 3]
+                : props.preset === 'entry'
+                  ? [0, 0, 16]
+                  : props.preset === 'terrace'
+                    ? [-5, 47, 2]
+                    : props.preset === 'building'
+                      ? [0, 18, 0]
+                      : [-22, 10, 3];
     target.position.set(...focus);
     target.updateMatrixWorld();
     return target;
-  }, [props.view.floorId, props.preset]);
-  const shadowRange = props.view.floorId
-    ? 28
-    : props.preset === 'overview'
-      ? 105
-      : props.preset === 'building'
-        ? 55
-        : props.preset === 'entry' || props.preset === 'playground'
-          ? 28
-          : 35;
+  }, [props.view.floorId, props.preset, props.direction.mode]);
+  const shadowRange =
+    props.direction.mode === 'walk' || props.direction.mode === 'tour'
+      ? 80
+      : props.view.floorId
+        ? 28
+        : props.preset === 'overview'
+          ? 105
+          : props.preset === 'building'
+            ? 55
+            : props.preset === 'entry' || props.preset === 'playground'
+              ? 28
+              : 35;
   useEffect(() => {
     const canvas = gl.domElement;
     const lost = (e: Event) => {
@@ -399,17 +330,20 @@ function World(
   return (
     <>
       <color attach="background" args={['#e6e9e5']} />
-      <fog attach="fog" args={[palette.horizon, 180, 450]} />
-      <Environment
-        files="/assets/architecture/daylight.hdr"
-        environmentIntensity={palette.environment}
-        environmentRotation={[0, 0.8, 0]}
+      <fog
+        attach="fog"
+        args={[
+          props.view.floorId ? interiorLighting.horizon : lighting[props.timeOfDay].fog,
+          props.view.floorId ? 180 : props.preset === 'overview' ? 181 : 80,
+          props.view.floorId ? 450 : props.preset === 'overview' ? 425 : 335,
+        ]}
       />
-      {!props.view.floorId && <SkyBackdrop timeOfDay={props.timeOfDay} />}
+      <Daylight timeOfDay={props.timeOfDay} interior={!!props.view.floorId} />
       <primitive object={sunTarget} />
       <ambientLight intensity={palette.ambient} />
       <hemisphereLight args={[palette.skyLight, palette.groundLight, palette.hemisphere]} />
       <directionalLight
+        ref={sun}
         onUpdate={(light) => {
           light.shadow.camera.updateProjectionMatrix();
           light.shadow.needsUpdate = true;
@@ -422,30 +356,44 @@ function World(
         ]}
         intensity={palette.sunIntensity}
         color={palette.sun}
-        castShadow={!props.lowQuality}
-        shadow-mapSize={props.lowQuality ? [512, 512] : [2048, 2048]}
+        castShadow
+        shadow-mapSize={props.lowQuality ? [1024, 1024] : [3072, 3072]}
         shadow-camera-left={-shadowRange}
         shadow-camera-right={shadowRange}
         shadow-camera-top={shadowRange}
         shadow-camera-bottom={-shadowRange}
         shadow-camera-far={350}
-        shadow-radius={props.preset === 'overview' ? 2 : 2.7}
-        shadow-bias={-0.0003}
-        shadow-normalBias={props.preset === 'overview' ? 0.075 : 0.039}
+        shadow-radius={props.preset === 'overview' ? 1.35 : 1.85}
+        shadow-bias={-0.00008}
+        shadow-normalBias={props.preset === 'overview' ? 0.06 : 0.026}
         shadow-autoUpdate={false}
       />
       {props.view.floorId ? (
-        <IsolatedFloor {...props} materials={materials} />
+        <IsolatedFloor {...props} materials={materials} sun={sun} />
       ) : (
         <>
           <ComplexEnvironment
             materials={materials}
             lowQuality={props.lowQuality}
-            evening={evening}
+            timeOfDay={props.timeOfDay}
           />
-          <Courtyard materials={materials} lowQuality={props.lowQuality} evening={evening} />
+          <Courtyard
+            materials={materials}
+            lowQuality={props.lowQuality}
+            timeOfDay={props.timeOfDay}
+          />
           <GroundContacts />
-          <BuildingModel {...props} materials={materials} evening={evening} />
+          <BuildingModel
+            {...props}
+            materials={materials}
+            pickable={props.direction.mode !== 'walk' && !props.direction.focus}
+          />
+          {props.direction.focus && (
+            <mesh position={[0, floorById[props.direction.focus].elevation + 1.77, 0]}>
+              <boxGeometry args={[27.4, 3.54, 31.4]} />
+              <meshBasicMaterial transparent opacity={0.32} color="#f8d496" depthWrite={false} />
+            </mesh>
+          )}
           <FixtureLighting
             materials={materials}
             evening={evening}
@@ -456,24 +404,75 @@ function World(
       )}
       <CourtyardReflection
         material={materials.localGlass}
-        mode={evening ? 'evening' : 'day'}
+        mode={props.timeOfDay}
         enabled={!props.view.floorId && !props.lowQuality}
       />
-      <Camera {...props} />
+      <SceneCamera {...props} floorId={props.view.floorId} />
       <ProjectedMarkers markers={props.markers} elements={props.elements} />
     </>
   );
 }
 export default function Scene(props: Props) {
-  const [preset, setPreset] = useState<CameraPreset>('overview');
+  const [preset, setPreset] = useState<CameraPreset>('building');
+  const [reframe, setReframe] = useState(0);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
   const [hoverFloor, setHoverFloor] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>(() =>
+    props.autoIntro && !props.reducedMotion && !props.view.floorId ? 'intro' : 'orbit',
+  );
+  const [stop, setStop] = useState(0);
+  const [slide, setSlide] = useState(0);
+  const [shownFloor, setShownFloor] = useState(props.view.floorId);
+  const ready = useRef(false);
+  const reportReady = useCallback(() => {
+    ready.current = true;
+    props.onReady();
+  }, [props.onReady]);
+  const finish = useCallback(() => setMode('orbit'), []);
+  const reveal = useCallback(() => setShownFloor(props.view.floorId), [props.view.floorId]);
+  const skip = useRef<() => void>(() => {});
+  const input = useMemo(walkInput, []);
+  const walking = mode === 'walk',
+    tour = mode === 'tour',
+    slides = tour && props.reducedMotion;
+  const focus =
+    !shownFloor && ready.current && !props.view.unitId && !props.reducedMotion && !walking
+      ? props.view.floorId
+      : null;
+  const actualMode = props.view.floorId ? 'orbit' : mode;
+  const direction: Direction = { mode: actualMode, stop, input, finish, reveal, skip, focus };
+  const choose = (name: CameraPreset) => {
+    setHoverFloor(null);
+    finish();
+    setPreset(name);
+  };
+  const exitMode = () => {
+    if (walking || slides) choose('building');
+    else skip.current();
+  };
+  useLayoutEffect(() => {
+    if (!focus) setShownFloor(props.view.floorId);
+  }, [focus, props.view.floorId]);
+  useEffect(() => {
+    if (props.reducedMotion && mode === 'intro') finish();
+    if (mode === 'orbit') return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') exitMode();
+    };
+    window.addEventListener('keydown', exit);
+    return () => window.removeEventListener('keydown', exit);
+  }, [mode, props.reducedMotion]);
+  useEffect(() => {
+    if (props.cameraCommand > 0) choose('building');
+  }, [props.cameraCommand]);
   const elements = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => {
+    if (props.view.floorId) finish();
     setHoverFloor(null);
-    setPreset('overview');
+    setPreset('building');
   }, [props.view.floorId]);
   useEffect(() => {
+    if (props.activeAmenity) finish();
     setPreset(
       props.activeAmenity === 'terrace'
         ? 'terrace'
@@ -481,7 +480,7 @@ export default function Scene(props: Props) {
           ? 'garden'
           : props.activeAmenity === 'fitness'
             ? 'entry'
-            : 'overview',
+            : 'building',
     );
   }, [props.activeAmenity]);
   const markers = useMemo<Marker[]>(() => {
@@ -503,7 +502,12 @@ export default function Scene(props: Props) {
       ];
     const result: Marker[] = amenities.map((a) => ({
       id: a.id,
-      position: a.position,
+      position:
+        preset === 'building' && a.id === 'terrace'
+          ? [-5, 53, 2]
+          : preset === 'entry' && a.id === 'fitness'
+            ? [10.8, 3.92, 14.8]
+            : a.position,
       kind: 'amenity',
     }));
     if (hoverFloor)
@@ -513,20 +517,30 @@ export default function Scene(props: Props) {
         kind: 'hover',
       });
     return result;
-  }, [props.view.floorId, hoverFloor]);
+  }, [props.view.floorId, hoverFloor, preset]);
   return (
-    <div className="scene-canvas-host" data-time-of-day={timeOfDay}>
+    <div
+      className="scene-canvas-host"
+      data-mode={actualMode}
+      data-focus={focus ?? undefined}
+      data-time-of-day={timeOfDay}
+      data-preset={preset}
+    >
       <Canvas
         aria-label="Interactive 3D architecture"
-        shadows={props.lowQuality ? false : 'percentage'}
+        shadows="percentage"
         frameloop="demand"
         dpr={[1, props.lowQuality ? 1 : 1.6]}
-        camera={{ position: [64, 49, 73], fov: 43, near: 0.2, far: 1000 }}
+        camera={{ position: [37, 17, 93], fov: 43, near: 0.2, far: 1000 }}
         gl={{ antialias: !props.lowQuality, powerPreference: 'default', toneMappingExposure: 1.1 }}
       >
         <Suspense fallback={null}>
           <World
             {...props}
+            cameraCommand={props.cameraCommand + reframe}
+            view={focus ? { ...props.view, floorId: null, unitId: null } : props.view}
+            direction={direction}
+            onReady={reportReady}
             markers={markers}
             elements={elements}
             onHover={setHoverFloor}
@@ -537,79 +551,198 @@ export default function Scene(props: Props) {
       </Canvas>
       {!props.view.floorId && (
         <div className="scene-time" role="group" aria-label="Time of day">
-          {(['day', 'evening'] as const).map((time) => (
+          {(['day', 'golden', 'evening'] as const).map((time) => (
             <button
+              title={time === 'golden' ? 'Golden hour' : time === 'day' ? 'Daylight' : 'Evening'}
               key={time}
               aria-label={`View ${time}`}
               aria-pressed={timeOfDay === time}
               onClick={() => setTimeOfDay(time)}
             >
-              <span aria-hidden="true">{time === 'day' ? '☀' : '☾'}</span>{' '}
-              {time === 'day' ? 'Day' : 'Evening'}
+              <span aria-hidden="true">
+                {time === 'day' ? '☀' : time === 'golden' ? '◒' : '☾'}
+              </span>{' '}
+              {time === 'day' ? 'Day' : time === 'golden' ? 'Golden' : 'Evening'}
             </button>
           ))}
         </div>
       )}
-      <div className="scene-markers">
-        {markers.map((marker) => (
-          <div
-            key={marker.id}
-            className="scene-marker-anchor"
-            ref={(element) => {
-              if (element) elements.current.set(marker.id, element);
-              else elements.current.delete(marker.id);
-            }}
-          >
-            {marker.kind === 'unit' ? (
-              <button
-                disabled={!props.eligible.has(marker.id)}
-                className={`unit-marker ${props.view.unitId === marker.id ? 'selected' : ''}`}
-                aria-label={`Select ${marker.id} in 3D`}
-                onClick={() => props.onUnit(marker.id)}
-              >
-                {marker.id.slice(-3)}
-                <small>{typeById[unitById[marker.id].typeId].bedrooms} BED</small>
+      {!props.view.floorId && (
+        <>
+          <div className="visit-actions">
+            {mode === 'intro' || tour ? (
+              <button onClick={exitMode}>
+                {mode === 'intro' ? 'Skip introduction' : 'End tour'}
               </button>
-            ) : marker.kind === 'amenity' ? (
-              <button
-                className={`hotspot ${props.activeAmenity === marker.id ? 'active' : ''}`}
-                aria-label={`Explore ${amenities.find((a) => a.id === marker.id)!.name}`}
-                onClick={() => props.onAmenity(marker.id)}
-              >
-                <span>+</span>
-              </button>
-            ) : marker.kind === 'hall' ? (
-              <span className="hall-marker">COMMON HALL</span>
+            ) : walking ? (
+              <button onClick={exitMode}>Exit walk</button>
             ) : (
-              <span className="floor-tooltip">Floor {floorById[marker.id].number}</span>
+              <>
+                <button
+                  aria-label="Play architectural tour"
+                  title="Play architectural tour"
+                  onClick={() => {
+                    setHoverFloor(null);
+                    setPreset(props.reducedMotion ? 'overview' : 'building');
+                    setSlide(0);
+                    setMode('tour');
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    width="15"
+                    height="15"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 3l12 7-12 7Z" />
+                  </svg>
+                  Tour
+                </button>
+                <button
+                  aria-label="Walk through courtyard"
+                  onClick={() => {
+                    setHoverFloor(null);
+                    setStop(
+                      preset === 'garden'
+                        ? 1
+                        : preset === 'playground'
+                          ? 2
+                          : preset === 'gate'
+                            ? 4
+                            : 0,
+                    );
+                    setMode('walk');
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    width="17"
+                    height="17"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.65"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="3" r="1.4" />
+                    <path d="M5 10l2-3 4-1 2 4 3 1m-5-5-2 6 4 2 1 4m-5-6-1 3-4 3" />
+                  </svg>
+                  Walk
+                </button>
+              </>
+            )}
+            {slides && (
+              <button
+                onClick={() => {
+                  const shots = [
+                    'overview',
+                    'gate',
+                    'garden',
+                    'playground',
+                    'entry',
+                    'building',
+                  ] as const;
+                  const next = (slide + 1) % shots.length;
+                  setSlide(next);
+                  setPreset(shots[next]);
+                }}
+              >
+                Next · {slide + 1}/6
+              </button>
             )}
           </div>
-        ))}
+          {walking && (
+            <>
+              <WalkPad input={input} />
+              <span className="walk-tip">Drag to look · WASD or arrows to move</span>
+            </>
+          )}
+        </>
+      )}
+      <div className="scene-markers">
+        {!focus &&
+          !walking &&
+          !tour &&
+          markers.map((marker) => (
+            <div
+              key={marker.id}
+              className="scene-marker-anchor"
+              ref={(element) => {
+                if (element) elements.current.set(marker.id, element);
+                else elements.current.delete(marker.id);
+              }}
+            >
+              {marker.kind === 'unit' ? (
+                <button
+                  disabled={!props.eligible.has(marker.id)}
+                  className={`unit-marker ${props.view.unitId === marker.id ? 'selected' : ''}`}
+                  aria-label={`Select ${marker.id} in 3D`}
+                  onClick={() => props.onUnit(marker.id)}
+                >
+                  {marker.id.slice(-3)}
+                  <small>{typeById[unitById[marker.id].typeId].bedrooms} BED</small>
+                </button>
+              ) : marker.kind === 'amenity' ? (
+                <button
+                  className={`hotspot ${props.activeAmenity === marker.id ? 'active' : ''}`}
+                  aria-label={`Explore ${amenities.find((a) => a.id === marker.id)!.name}`}
+                  onClick={() => props.onAmenity(marker.id)}
+                >
+                  <span>+</span>
+                  <span className="hotspot-caption">
+                    {amenities.find((a) => a.id === marker.id)!.name}
+                  </span>
+                </button>
+              ) : marker.kind === 'hall' ? (
+                <span className="hall-marker">COMMON HALL</span>
+              ) : (
+                <span className="floor-tooltip">Floor {floorById[marker.id].number}</span>
+              )}
+            </div>
+          ))}
       </div>
       {!props.view.floorId && (
         <div className="scene-views" aria-label="Architectural views">
-          {(['overview', 'building', 'garden', 'playground', 'gate', 'entry'] as const).map(
-            (name) => (
-              <button
-                key={name}
-                aria-label={`View ${name}`}
-                aria-pressed={preset === name}
-                onClick={() => setPreset(name)}
-              >
-                {name === 'overview'
-                  ? 'Complex'
-                  : name === 'building'
-                    ? 'Building A'
-                    : name === 'playground'
-                      ? 'Playground'
-                      : name === 'gate'
-                        ? 'Arrival'
-                        : name === 'garden'
-                          ? 'Garden'
-                          : 'Entrance'}
-              </button>
-            ),
-          )}
+          {walking
+            ? walkStops.map(({ name }, i) => (
+                <button
+                  key={name}
+                  aria-label={'Walk to ' + name}
+                  aria-pressed={stop === i}
+                  onClick={() => {
+                    if (stop === i) input.reset();
+                    else setStop(i);
+                  }}
+                >
+                  {name}
+                </button>
+              ))
+            : (['overview', 'building', 'garden', 'playground', 'gate', 'entry'] as const).map(
+                (name) => (
+                  <button
+                    key={name}
+                    aria-label={`View ${name}`}
+                    aria-pressed={preset === name}
+                    onClick={() => {
+                      if (name === preset) setReframe((n) => n + 1);
+                      choose(name);
+                    }}
+                  >
+                    {name === 'overview'
+                      ? 'Complex'
+                      : name === 'building'
+                        ? 'Building A'
+                        : name === 'playground'
+                          ? 'Playground'
+                          : name === 'gate'
+                            ? 'Arrival'
+                            : name === 'garden'
+                              ? 'Garden'
+                              : 'Entrance'}
+                  </button>
+                ),
+              )}
         </div>
       )}
     </div>

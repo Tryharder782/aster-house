@@ -20,8 +20,8 @@ export function FixtureLighting({
     canvas.width = canvas.height = 128;
     const c = canvas.getContext('2d')!;
     const gradient = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, 'rgba(255,206,132,.22)');
-    gradient.addColorStop(0.35, 'rgba(255,206,132,.12)');
+    gradient.addColorStop(0, 'rgba(255,190,102,.42)');
+    gradient.addColorStop(0.35, 'rgba(255,181,97,.16)');
     gradient.addColorStop(1, 'rgba(255,206,132,0)');
     c.fillStyle = gradient;
     c.fillRect(0, 0, 128, 128);
@@ -39,7 +39,7 @@ export function FixtureLighting({
             Math.hypot(a.position[0] - focus[0], a.position[2] - focus[2]) -
             Math.hypot(b.position[0] - focus[0], b.position[2] - focus[2]),
         )
-        .slice(0, lowQuality ? 1 : 3),
+        .slice(0, lowQuality ? 0 : 1),
     [focus[0], focus[2], lowQuality],
   );
   return (
@@ -63,18 +63,30 @@ export function FixtureLighting({
               />
             </mesh>
           ))}
-          {nearest.map((f) => (
-            <pointLight
-              key={f.position.join(',')}
-              position={f.position}
-              color="#ffd29b"
-              intensity={f.power}
-              distance={f.distance}
-              decay={2}
-            />
+          {fixtures.map(({ position, pool }, i) => (
+            <sprite key={i} position={position} scale={[pool * 0.54, pool * 0.54, 1]}>
+              <spriteMaterial
+                transparent
+                map={texture}
+                depthWrite={false}
+                blending={AdditiveBlending}
+                toneMapped={false}
+              />
+            </sprite>
           ))}
         </>
       )}
+      {/* Retain the light count to avoid recompiling every PBR shader at dusk. */}
+      {nearest.map((f) => (
+        <pointLight
+          key={f.position.join(',')}
+          position={f.position}
+          color="#ffd29b"
+          intensity={evening ? f.power : 0}
+          distance={f.distance}
+          decay={2}
+        />
+      ))}
     </group>
   );
 }

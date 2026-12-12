@@ -11,16 +11,23 @@ import {
 import { site } from '../data/site';
 import { isLawn } from '../data/lawn';
 
-const shades = ['#587e38', '#679347', '#759345', '#537a3c', '#899f57'].map((hex) => new Color(hex));
+const shades = ['#64873b', '#749543', '#729141', '#486a2d', '#91a657'].map((hex) => new Color(hex));
 
 const shadeBlades: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
   // Narrow blades catch sky and sunlight from both sides. Keep the ground shadows.
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <normal_fragment_begin>',
-    `#include <normal_fragment_begin>
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <normal_fragment_begin>',
+      `#include <normal_fragment_begin>
     vec3 lawnUp = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0);
-    normal = normalize(mix(lawnUp, normal * faceDirection, 0.35));`,
-  );
+    normal = normalize(mix(lawnUp, normal * faceDirection, 0.21));`,
+    )
+    .replace(
+      '#include <opaque_fragment>',
+      `
+    outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+    #include <opaque_fragment>`,
+    );
 };
 
 function tuftGeometry() {
@@ -33,7 +40,7 @@ function tuftGeometry() {
     const x = Math.cos(angle);
     const z = Math.sin(angle);
     const height = 0.063 + 0.016 * (blade % 3);
-    const width = 0.009 + 0.0015 * blade;
+    const width = 0.006 + 0.0012 * blade;
     const offset = positions.length / 3;
     positions.push(
       x * 0.013 + z * width,
@@ -52,7 +59,7 @@ function tuftGeometry() {
       height,
       z * 0.102,
     );
-    for (const shade of [0.66, 0.66, 0.85, 0.85, 0.99]) {
+    for (const shade of [0.33, 0.33, 0.67, 0.67, 0.91]) {
       normals.push(x * 0.5, 0.866, z * 0.5);
       colors.push(shade, shade, shade);
     }
@@ -97,7 +104,7 @@ function GrassTile({
   const ref = useRef<InstancedMesh>(null);
   const tufts = useMemo(() => {
     const result: { x: number; z: number; angle: number; height: number; shade: number }[] = [];
-    const cell = lowQuality ? 0.52 : 0.315;
+    const cell = lowQuality ? 0.46 : 0.243;
     let seed = 4847 + (x - site.bounds.minX) * 367 + (z - site.bounds.minZ) * 853;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let dx = 0; dx < tileSize; dx += cell)
@@ -109,7 +116,8 @@ function GrassTile({
           x: px,
           z: pz,
           angle: random() * 2 * Math.PI,
-          height: 0.64 + random() * 0.56,
+          height:
+            0.64 + random() * 0.36 + 0.19 * Math.sin((x + px) * 2.95) * Math.cos((z + pz) * 1.87),
           shade: Math.floor(random() * shades.length),
         });
       }
