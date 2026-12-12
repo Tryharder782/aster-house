@@ -1,3 +1,4 @@
+import { atelierRooms } from './atelier';
 export type Availability = 'available' | 'reserved' | 'sold';
 export type Point2 = [number, number];
 export type UnitType = {
@@ -38,11 +39,7 @@ export const unitTypes: UnitType[] = [
     bedrooms: 1,
     areaM2: 56,
     footprint: rect(0, 0, 7, 8),
-    rooms: [
-      { id: 'living', label: 'Living / kitchen', polygon: rect(0, 0, 7, 4.5) },
-      { id: 'bed', label: 'Bedroom', polygon: rect(0, 4.5, 4.5, 3.5) },
-      { id: 'bath', label: 'Bath / entry', polygon: rect(4.5, 4.5, 2.5, 3.5) },
-    ],
+    rooms: atelierRooms,
   },
   {
     id: 'two',
@@ -132,7 +129,7 @@ export const units: Unit[] = floors.flatMap((floor, i) =>
         j * 7500,
       availability:
         (i * 4 + j) % 9 === 0 ? 'sold' : (i * 4 + j) % 5 === 0 ? 'reserved' : 'available',
-      placement: placements[j],
+      placement: typeId === 'one' && j === 1 ? { ...placements[j], x: 4 } : placements[j],
     };
   }),
 );

@@ -5,7 +5,12 @@ export type Filters = {
   maxPrice: number;
   availability: Availability | 'all';
 };
-export type View = { floorId: string | null; unitId: string | null; filters: Filters };
+export type View = {
+  floorId: string | null;
+  unitId: string | null;
+  interior?: true;
+  filters: Filters;
+};
 export const defaultFilters: Filters = {
   bedrooms: null,
   minPrice: 0,
@@ -58,6 +63,7 @@ export function parseUrl(search: string): { view: View; notice: string } {
       notice: 'This link could not be read. Showing all apartments.',
     };
   const view: View = { floorId: unit ? unitById[unit].floorId : floor, unitId: unit, filters };
+  if (unit && unitById[unit].typeId === 'one' && p.get('interior') === '1') view.interior = true;
   if (unit && !matches(unitById[unit], filters))
     return {
       view: { ...view, filters: { ...defaultFilters } },
@@ -69,6 +75,7 @@ export function serializeUrl(v: View): string {
   const p = new URLSearchParams();
   if (v.floorId) p.set('floor', v.floorId);
   if (v.unitId) p.set('unit', v.unitId);
+  if (v.interior && v.unitId && unitById[v.unitId]?.typeId === 'one') p.set('interior', '1');
   if (v.filters.bedrooms) p.set('beds', String(v.filters.bedrooms));
   if (v.filters.availability !== 'all') p.set('status', v.filters.availability);
   if (v.filters.minPrice !== 0) p.set('min', String(v.filters.minPrice));

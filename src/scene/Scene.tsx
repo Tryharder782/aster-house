@@ -1,3 +1,6 @@
+import { lazy } from 'react';
+import { views } from '../data/atelier';
+const Atelier = lazy(() => import('./atelier/Atelier'));
 import {
   Suspense,
   useCallback,
@@ -47,6 +50,7 @@ import { worldPolygon } from '../data/validate';
 import { Solid } from './geometry';
 type Props = {
   view: View;
+  exitInterior: () => void;
   eligible: Set<string>;
   onFloor: (id: string) => void;
   onUnit: (id: string) => void;
@@ -249,6 +253,7 @@ function World(
   props: Props &
     OverlayProps & {
       onHover: (id: string | null) => void;
+      room: number;
       direction: Direction;
       preset: CameraPreset;
       timeOfDay: TimeOfDay;
@@ -256,10 +261,12 @@ function World(
 ) {
   const { gl, invalidate, scene, camera } = useThree();
   const sun = useRef<DirectionalLight>(null);
-  const prepared = useRef(false);
+  const prepared = useRef({ exterior: false, apartment: false });
   useFrame(() => {
-    if (props.view.floorId || prepared.current) return;
-    prepared.current = true;
+    if (props.view.floorId && (!props.view.interior || !props.room)) return;
+    const pass = props.view.interior ? 'apartment' : 'exterior';
+    if (prepared.current[pass]) return;
+    prepared.current[pass] = true;
     // Establish shadow textures before prelinking the physically based shaders.
     const depth = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     const prior = scene.overrideMaterial;
@@ -272,8 +279,9 @@ function World(
     }
     void gl.compileAsync(scene, camera).then(() => invalidate());
   }, -2);
-  const evening = !props.view.floorId && props.timeOfDay === 'evening';
-  const palette = props.view.floorId ? interiorLighting : lighting[props.timeOfDay];
+  const evening = (!props.view.floorId || !!props.view.interior) && props.timeOfDay === 'evening';
+  const palette =
+    props.view.floorId && !props.view.interior ? interiorLighting : lighting[props.timeOfDay];
   const materials = useMaterials(evening);
   useLayoutEffect(() => {
     gl.toneMappingExposure = palette.exposure;
@@ -327,6 +335,21 @@ function World(
       document.body.style.cursor = '';
     };
   }, [gl, props.onLost]);
+  if (props.view.interior && props.view.unitId)
+    return (
+      <Atelier
+        key={props.view.unitId}
+        unit={unitById[props.view.unitId]}
+        materials={materials}
+        time={props.timeOfDay}
+        light={props.lowQuality}
+        room={props.room}
+        reset={props.cameraCommand}
+        input={props.direction.input}
+        reduced={props.reducedMotion}
+        onReady={props.onReady}
+      />
+    );
   return (
     <>
       <color attach="background" args={['#e6e9e5']} />
@@ -414,6 +437,21 @@ function World(
 }
 export default function Scene(props: Props) {
   const [preset, setPreset] = useState<CameraPreset>('building');
+  const inside = props.view.interior;
+  const [room, setRoom] = useState(0);
+  const [pending, setPending] = useState(!!inside);
+  useLayoutEffect(() => {
+    setRoom(0);
+    setPending(!!inside);
+  }, [inside, props.view.unitId]);
+  useEffect(() => {
+    if (!inside) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.inside.expanded')) props.exitInterior();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [inside, props.exitInterior]);
   const [reframe, setReframe] = useState(0);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
   const [hoverFloor, setHoverFloor] = useState<string | null>(null);
@@ -425,6 +463,7 @@ export default function Scene(props: Props) {
   const [shownFloor, setShownFloor] = useState(props.view.floorId);
   const ready = useRef(false);
   const reportReady = useCallback(() => {
+    setPending(false);
     ready.current = true;
     props.onReady();
   }, [props.onReady]);
@@ -521,6 +560,7 @@ export default function Scene(props: Props) {
   return (
     <div
       className="scene-canvas-host"
+      data-room={inside ? views[room] : undefined}
       data-mode={actualMode}
       data-focus={focus ?? undefined}
       data-time-of-day={timeOfDay}
@@ -537,6 +577,7 @@ export default function Scene(props: Props) {
         <Suspense fallback={null}>
           <World
             {...props}
+            room={room}
             cameraCommand={props.cameraCommand + reframe}
             view={focus ? { ...props.view, floorId: null, unitId: null } : props.view}
             direction={direction}
@@ -549,7 +590,51 @@ export default function Scene(props: Props) {
           />
         </Suspense>
       </Canvas>
-      {!props.view.floorId && (
+      {inside && (
+        <>
+          {pending && (
+            <div role="status" className="suite-loading">
+              {room ? 'Preparing room…' : 'Preparing The Atelier…'}
+            </div>
+          )}
+          <button className="suite-exit" onClick={props.exitInterior} aria-label="Exit interior">
+            ← <span>{props.view.unitId} · </span>Floor view
+          </button>
+          {room === 0 && (
+            <div className="suite-title">
+              <small>FURNISHED HOME　/　{typeById.one.areaM2} M²</small>
+              <h1>{typeById.one.name}</h1>
+            </div>
+          )}
+          <div className="suite-dock">
+            <div role="group" aria-label="Apartment views">
+              {views.map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={room === i}
+                  onClick={() => {
+                    if (i === room) {
+                      if (i) input.reset();
+                      else setReframe((n) => n + 1);
+                    }
+                    if (!room && i) setPending(true);
+                    setRoom(i);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <span>
+              {room
+                ? 'Drag to look around · WASD or arrows to walk'
+                : 'Drag to orbit · Choose a room to step inside'}
+            </span>
+          </div>
+          {room !== 0 && <WalkPad input={input} />}
+        </>
+      )}
+      {(!props.view.floorId || inside) && (
         <div className="scene-time" role="group" aria-label="Time of day">
           {(['day', 'golden', 'evening'] as const).map((time) => (
             <button
@@ -661,7 +746,8 @@ export default function Scene(props: Props) {
         </>
       )}
       <div className="scene-markers">
-        {!focus &&
+        {!inside &&
+          !focus &&
           !walking &&
           !tour &&
           markers.map((marker) => (

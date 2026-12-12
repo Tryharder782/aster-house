@@ -1,3 +1,4 @@
+import { envelope, doors, furniture, hallLink } from '../data/atelier';
 import {
   building,
   commonFacilities,
@@ -13,7 +14,94 @@ const center = (p: Point2[]) => [
   p.reduce((s, v) => s + v[0], 0) / p.length,
   p.reduce((s, v) => s + v[1], 0) / p.length,
 ];
+function AtelierPlan({ unit }: { unit: Unit }) {
+  const { walls, windows } = envelope(unit);
+  return (
+    <svg
+      className="unit-plan atelier-plan"
+      viewBox="-.45 -.42 7.9 9.16"
+      role="img"
+      aria-label={unit.id + ' schematic 1 bedroom floor plan'}
+    >
+      {typeById.one.rooms.map((room) => (
+        <polygon
+          key={room.id}
+          points={points(room.polygon)}
+          fill={room.id === 'bath' ? '#dce4de' : '#eee7d9'}
+        />
+      ))}
+      <g fill="#fcfaf4" stroke="#978d79" strokeWidth=".027">
+        {Object.entries(furniture).map(([k, [x, z, w, d]]) => (
+          <rect
+            key={k}
+            x={x - w / 2}
+            y={z - d / 2}
+            width={w}
+            height={d}
+            rx={k === 'table' || k === 'coffee' ? 0.6 : 0.06}
+          />
+        ))}
+        <path
+          d="M.5 3.28h1.68M6.13 .95v2.74M6.13 1.87h.74m-.74 .94h.74M.12 5.72l.91 2.16M.12 7.88l.91-2.16"
+          fill="none"
+        />
+        {[0.62, 1.38].map((x) => (
+          <rect key={x} x={x} y={3.56} width={0.67} height={0.39} rx={0.08} />
+        ))}
+        <circle cx="5.02" cy="4.64" r=".21" />
+        <circle cx="5.02" cy="6.29" r=".21" />
+        <rect x="1.41" y="7.5" width=".73" height=".32" rx=".12" />
+      </g>
+      {walls.map(([x, y, a, b], i) => (
+        <path
+          key={i}
+          d={`M${x} ${y}L${a} ${b}`}
+          stroke="#243b35"
+          strokeWidth=".12"
+          strokeLinecap="square"
+        />
+      ))}
+      {windows.map(([x, y, a, b], i) => (
+        <path key={i} d={`M${x} ${y}L${a} ${b}`} stroke="#668a90" strokeWidth=".06" />
+      ))}
+      {Object.entries(doors).map(([k, d]) => (
+        <path
+          key={k}
+          transform={`translate(${d.x} ${d.z}) rotate(${k === 'bath' ? 90 : 0})`}
+          d={`M${-d.width / 2} 0h${d.width}`}
+          stroke="#907039"
+          strokeWidth=".04"
+          strokeDasharray=".1 .045"
+        />
+      ))}
+      <path
+        d="M3.48 8.55v-.49m-.17 .21l.17-.21.17.21"
+        stroke="#234236"
+        strokeWidth=".055"
+        fill="none"
+      />
+      <g fontSize=".36" fill="#193c32" textAnchor="middle" fontWeight="500">
+        <text x="1.62" y="1.18">
+          Bedroom
+        </text>
+        <text x="5.12" y=".64">
+          Living
+        </text>
+        <text x="5.22" y="7.02">
+          Kitchen
+        </text>
+        <text x="1.73" y="6.96">
+          Bath
+        </text>
+        <text x="3.43" y="6.95">
+          Entry
+        </text>
+      </g>
+    </svg>
+  );
+}
 export function UnitPlan({ unit }: { unit: Unit }) {
+  if (unit.typeId === 'one') return <AtelierPlan unit={unit} />;
   const type = typeById[unit.typeId],
     w = Math.max(...type.footprint.map((p) => p[0])),
     d = Math.max(...type.footprint.map((p) => p[1]));
@@ -120,6 +208,12 @@ export function FloorPlan({
   return (
     <svg className="floor-plan" viewBox="-12 -14 24 28" aria-label="Interactive floor plan">
       <rect x="-11.4" y="-13.4" width="22.8" height="26.8" rx=".2" fill="#deddd3" />
+      {ids.map(
+        (id) =>
+          unitById[id].typeId === 'one' && (
+            <polygon key={id} points={points(hallLink(unitById[id]))} fill="#c9cdbf" />
+          ),
+      )}
       <polygon points={points(building.commonArea)} fill="#c9cdbf" />
       <polygon points={points(commonFacilities.lobby)} fill="#c9cdbf" />
       {commonFacilities.lifts.map((p, i) => (

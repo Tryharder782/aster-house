@@ -39,13 +39,18 @@ export function useExplorer() {
   }, []);
   const selectFloor = (floorId: string | null) => {
     setNotice('');
-    commit({ ...view, floorId, unitId: null });
+    commit({ ...view, floorId, unitId: null, interior: undefined });
   };
-  const selectUnit = (id: string) => {
+  const selectUnit = (id: string, inside = false) => {
     const u = unitById[id];
     if (u && matches(u, view.filters)) {
       setNotice('');
-      commit({ ...view, floorId: u.floorId, unitId: u.id });
+      commit({
+        ...view,
+        floorId: u.floorId,
+        unitId: u.id,
+        interior: inside && u.typeId === 'one' ? true : undefined,
+      });
     }
   };
   const updateFilters = (filters: Filters) => {
@@ -55,7 +60,12 @@ export function useExplorer() {
         ? 'Your selected apartment is outside these filters. Choose another or reset filters.'
         : '',
     );
-    commit({ ...view, unitId: excluded ? null : view.unitId, filters });
+    commit({
+      ...view,
+      unitId: excluded ? null : view.unitId,
+      interior: excluded ? undefined : view.interior,
+      filters,
+    });
   };
   const toggleFavorite = (id: string) => {
     const next = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
@@ -75,7 +85,7 @@ export function useExplorer() {
     selectUnit,
     updateFilters,
     resetFilters: () => updateFilters({ ...defaultFilters }),
-    backToFloor: () => commit({ ...view, unitId: null }),
+    backToFloor: () => commit({ ...view, unitId: null, interior: undefined }),
     toggleFavorite,
   };
 }

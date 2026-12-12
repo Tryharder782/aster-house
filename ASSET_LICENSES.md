@@ -35,6 +35,7 @@ Licenses checked on the primary source pages and [Poly Haven asset license](http
 | Loading poster, amenity images and day, golden-hour and evening reflection maps | Chrome renders of the actual model via scripts/bake-amenities.mjs and scripts/bake-reflections.mjs | The scene uses the CC0 resources above. The fitness preview shows the podium exterior. |
 | Paver joints, wood grain, fabric weave, leaf silhouettes/veins | Own deterministic Canvas textures and shader code, src/scene/materials.ts and Courtyard.tsx | Own creation; no generated stock photographs or third-party texture copying |
 | Aster wordmark, favicon, line icons | Own creation in `src/App.tsx`, `src/scene/Scene.tsx`, `public/favicon.svg` | Own creation, fictional identity; no assertion of trademark registration. |
+| Atelier furniture, interior prints, textile, stone, plaster and wood textures, lighting and floor contact map | Own geometry, original canvas patterns and shader code in `src/scene/atelier/` | Created for this project. Views through the windows reuse the same exterior assets credited above. No new third-party downloads. |
 | Project gallery | Chrome captures of the running app in `docs/images/` | Original project documentation. The captured scene uses the CC0 models and textures credited above. |
 | Arial / Helvetica / Georgia / Times / system fallbacks | Fonts already available on the viewer's operating system | No font binaries bundled or redistributed. Rendered through CSS system fonts. |
 

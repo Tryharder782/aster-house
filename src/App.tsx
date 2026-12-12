@@ -125,7 +125,8 @@ export default function App() {
   useEffect(() => {
     if (details.current) details.current.scrollTop = 0;
   }, [view.floorId, view.unitId, panel]);
-  const screen = useSceneFullscreen(!view.floorId && !fallback);
+  const inside = Boolean(view.interior && !fallback);
+  const screen = useSceneFullscreen((!view.floorId || inside) && !fallback);
   useEffect(() => {
     const restore = () => {
       setPanel('apartments');
@@ -151,6 +152,15 @@ export default function App() {
     selectUnit(id);
     setShare('');
   };
+  const sample = eligible.has('F04-U03')
+    ? unitById['F04-U03']
+    : units.find((u) => eligible.has(u.id) && u.typeId === 'one' && u.availability === 'available');
+  function openInterior(id: string) {
+    setPanel('apartments');
+    setShare('');
+    selectUnit(id, true);
+    screen.container.current?.scrollIntoView({ block: 'nearest' });
+  }
   async function shareUnit() {
     const url = location.origin + location.pathname + serializeUrl(view);
     setShare(url);
@@ -222,7 +232,7 @@ export default function App() {
       <div className="workspace">
         <section
           ref={screen.container}
-          className={`scene-section ${floor ? 'is-floor' : fallback ? '' : 'exterior'} ${screen.expanded ? 'expanded' : ''}`}
+          className={`scene-section ${floor ? 'is-floor' : fallback ? '' : 'exterior'} ${inside ? 'inside' : ''} ${screen.expanded ? 'expanded' : ''}`}
           aria-label="Building explorer"
         >
           <div className="scene-heading">
@@ -281,6 +291,9 @@ export default function App() {
                     eligible={eligible}
                     onFloor={chooseFloor}
                     onUnit={chooseUnit}
+                    exitInterior={() => {
+                      if (unit) chooseUnit(unit.id);
+                    }}
                     onAmenity={(id) => {
                       if (screen.expanded) screen.close();
                       setActiveAmenity(id);
@@ -326,6 +339,11 @@ export default function App() {
               </div>
             )}
           </div>
+          {!inside && !fallback && unit?.typeId === 'one' && (
+            <button className="suite-entry" onClick={() => openInterior(unit.id)}>
+              Explore interior <Icon name="arrow" />
+            </button>
+          )}
           <div className="floor-selector">
             <div className="floor-selector-label">
               <Icon name="layers" />
@@ -355,7 +373,7 @@ export default function App() {
           </div>
           {!fallback && (
             <div className="scene-toolbar">
-              {!floor && (
+              {(!floor || inside) && (
                 <button
                   aria-label={screen.expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
                   title={screen.expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -544,9 +562,15 @@ export default function App() {
                 <button className="primary explore" onClick={() => chooseFloor('F03')}>
                   Explore apartments <Icon name="arrow" />
                 </button>
-                <p className="hint">
-                  Select a floor in the building or use the floor list to begin.
-                </p>
+                {!fallback && sample ? (
+                  <button className="suite-invite" onClick={() => openInterior(sample.id)}>
+                    Tour a furnished home <span>{sample.id}</span> <Icon name="arrow" />
+                  </button>
+                ) : (
+                  <p className="hint">
+                    Select a floor in the building or use the floor list to begin.
+                  </p>
+                )}
                 <div className="collection-note">
                   <span className="tiny-rule" />
                   <div className="eyebrow">CONSIDERED FROM EVERY ANGLE</div>
@@ -605,6 +629,15 @@ export default function App() {
                       </span>
                     </div>
                     <UnitPlan unit={unit} />
+                    {type.id === 'one' && !fallback && (
+                      <button
+                        className="suite-invite"
+                        onClick={() => (inside ? chooseUnit(unit.id) : openInterior(unit.id))}
+                      >
+                        {inside ? 'Return to floor view' : 'See inside The Atelier'}{' '}
+                        <Icon name="arrow" />
+                      </button>
+                    )}
                     <p className="plan-note">
                       Schematic plan · approximate layout · not a construction drawing
                     </p>

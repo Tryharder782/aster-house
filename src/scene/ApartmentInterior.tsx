@@ -1,3 +1,4 @@
+import { envelope, furniture, hallLink } from '../data/atelier';
 import { useEffect, useMemo } from 'react';
 import { Shape, ShapeGeometry } from 'three';
 import { type UnitType, type Unit } from '../data/catalog';
@@ -172,7 +173,105 @@ function RoomFurniture({
     </group>
   );
 }
-export function ApartmentInterior({
+function AtelierPreview({
+  unit,
+  materials: m,
+  type,
+}: {
+  unit: Unit;
+  materials: Materials;
+  type: UnitType;
+}) {
+  const { walls, windows } = envelope(unit);
+  const link = hallLink(unit),
+    width = link[1][0] - 1;
+  return (
+    <>
+      <Solid
+        position={[Math.abs(unit.placement.x - 1 - width / 2), 0.06, 8.8]}
+        size={[width, 0.26, 1.6]}
+        material={m.inside}
+      />
+      {type.rooms.map((r) => (
+        <RoomSurface key={r.id} room={r} material={r.id === 'bath' ? m.stone : m.wood} />
+      ))}
+      {walls.map(([x, z, a, b], i) => (
+        <Solid
+          key={i}
+          position={[(x + a) / 2, 1, (z + b) / 2]}
+          size={[a - x + 0.12, 1.55, b - z + 0.12]}
+          material={m.stone}
+        />
+      ))}
+      {windows.map(([x, z, a, b], i) => (
+        <group
+          key={i}
+          position={[(x + a) / 2, 0, (z + b) / 2]}
+          rotation={[0, x === a ? Math.PI / 2 : 0, 0]}
+        >
+          <Solid position={[0, 0.39, 0]} size={[2.38, 0.36, 0.13]} material={m.stone} />
+          <Solid position={[0, 1.14, 0]} size={[2.38, 1.12, 0.04]} material={m.glass} />
+          <Solid position={[0, 1.7, 0]} size={[2.4, 0.07, 0.1]} material={m.metal} />
+          <Solid position={[0, 1.12, 0]} size={[0.04, 1.15, 0.07]} material={m.metal} />
+        </group>
+      ))}
+      {Object.entries(furniture).map(([k, [x, z, w, d]]) => {
+        const h =
+          k === 'wardrobe'
+            ? 1.54
+            : k === 'kitchen' || k === 'pantry'
+              ? 0.9
+              : k === 'shower'
+                ? 0.08
+                : k === 'table'
+                  ? 0.76
+                  : 0.42;
+        return (
+          <group key={k}>
+            {k === 'table' || k === 'coffee' ? (
+              <>
+                <mesh position={[x, h + 0.2, z]} material={m.wood} castShadow scale={[1, 1, d / w]}>
+                  <cylinderGeometry args={[w / 2, w / 2, 0.09, 24]} />
+                </mesh>
+                <Solid position={[x, h / 2 + 0.2, z]} size={[0.32, h, 0.32]} material={m.wood} />
+              </>
+            ) : (
+              <Solid
+                position={[x, h / 2 + 0.225, z]}
+                size={[w, h, d]}
+                material={
+                  ['bed', 'sofa'].includes(k)
+                    ? m.fabric
+                    : k === 'shower' || k === 'wc'
+                      ? m.porcelain
+                      : m.wood
+                }
+              />
+            )}
+          </group>
+        );
+      })}
+      <Solid position={[6.78, 0.88, 2.32]} size={[0.18, 0.69, 2.78]} material={m.fabric} />
+      <Solid position={[1.34, 0.98, 4.18]} size={[1.85, 0.94, 0.1]} material={m.wood} />
+      {[0.94, 1.74].map((x) => (
+        <Solid
+          key={x}
+          position={[x, 0.74, 3.77]}
+          size={[0.69, 0.17, 0.42]}
+          material={m.porcelain}
+        />
+      ))}
+      <Solid position={[1.34, 0.68, 2.53]} size={[1.74, 0.055, 0.76]} material={m.inside} />
+      <Solid position={[6.63, 1.15, 6.02]} size={[0.7, 0.085, 3.8]} material={m.porcelain} />
+      <Solid position={[6.58, 1.21, 5.39]} size={[0.45, 0.045, 0.64]} material={m.dark} />
+      <Solid position={[1, 0.95, 6.48]} size={[0.04, 1.4, 1.5]} material={m.glass} />
+    </>
+  );
+}
+export function ApartmentInterior(props: { type: UnitType; unit: Unit; materials: Materials }) {
+  return props.type.id === 'one' ? <AtelierPreview {...props} /> : <StandardInterior {...props} />;
+}
+function StandardInterior({
   type,
   unit,
   materials: m,
